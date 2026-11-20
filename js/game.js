@@ -210,6 +210,7 @@ function applyLeaveOverlays(plan){
     document.body.classList.remove("setpiece-active","overdrive","od-open","wiping",
       "mode-typed","speed-round","reveal-freeze","pressure-3","pressure-5","pressure-7",
       "blitz-edge","blitz-edge-2","blitz-edge-3","retreat","mode-beat","beat-cinema","mode-tablets");
+    R._blitzPr = 0;
     if(typeof hideUrPrologue === "function") hideUrPrologue();
   }
 }
@@ -235,9 +236,13 @@ function applyLeave(plan){
     Snd.setRain(false);
   }
 }
+function resolveQuality(){
+  if(typeof window !== "undefined" && typeof window.effectiveQuality === "function") return window.effectiveQuality();
+  return (typeof SAVE !== "undefined" && SAVE && SAVE.set && SAVE.set.quality) || "high";
+}
 function enterViewCaption(view){
   if(view==="intro"){
-    syncHallVideo(SAVE.set.quality);
+    syncHallVideo(resolveQuality());
     const cap=$("voice-caption"), stage=$("v-intro");
     if(cap && !(stage && stage.classList.contains("playing"))) cap.classList.remove("on");
     return;
@@ -256,11 +261,11 @@ function enterAtlasView(){
 }
 function enterViewAmbience(view){
   if(view==="atlas"){ enterAtlasView(); }
-  if(view==="boot"){ Backdrop.palette("menu"); syncHallVideo(SAVE.set.quality); }
-  if(view==="signin"){ Backdrop.palette("menu"); Snd.ambience("menu"); syncHallVideo(SAVE.set.quality); }
-  if(view==="menu"){ Backdrop.palette("menu"); Snd.ambience("menu"); renderMenu(); syncHallVideo(SAVE.set.quality); }
+  if(view==="boot"){ Backdrop.palette("menu"); syncHallVideo(resolveQuality()); }
+  if(view==="signin"){ Backdrop.palette("menu"); Snd.ambience("menu"); syncHallVideo(resolveQuality()); }
+  if(view==="menu"){ Backdrop.palette("menu"); Snd.ambience("menu"); renderMenu(); syncHallVideo(resolveQuality()); }
   if(view==="brief"||view==="study"||view==="seals"||view==="records"||view==="settings"||view==="relics"||view==="messages"){
-    syncHallVideo(SAVE.set.quality);
+    syncHallVideo(resolveQuality());
   }
   if(view==="results"){
     Backdrop.palette("results");
@@ -312,9 +317,9 @@ function go(view){
   updatePlayerCard();
   document.body.classList.toggle("view-play", view==="play");
   document.body.classList.toggle("view-tablets", view==="tablets");
-  if(view==="play" || view==="tablets") syncHallVideo(SAVE.set.quality);
+  if(view==="play" || view==="tablets") syncHallVideo(resolveQuality());
   if(typeof Director!=="undefined" && Director.syncFx) Director.syncFx();
-  if(view==="play") ensureLoop(); else if(!(plan && plan.stopLoop===false)) stopLoop();
+  if(view==="play"){ if(typeof Viz !== "undefined" && Viz.size) Viz.size(); ensureLoop(); } else if(!(plan && plan.stopLoop===false)) stopLoop();
   leaveEditionGate(view);
 }
 function closeOverlaysFor(view){
@@ -712,6 +717,7 @@ function startRun(mode, diffKey, options){
   document.body.classList.toggle("team-white", mode==="team" && R.teamSide==="white");
   document.body.classList.toggle("team-blue", mode==="team" && R.teamSide==="blue");
   document.body.classList.remove("setpiece-active","overdrive","momentum-1","momentum-2","momentum-3","momentum-4","blitz-edge","blitz-edge-2","blitz-edge-3");
+  R._blitzPr = 0;
   if(mode==="daily"){
     const day = todayKey();
     R.daily = buildDailyList(day);

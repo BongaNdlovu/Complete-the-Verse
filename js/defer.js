@@ -105,12 +105,25 @@ var Defer = (function () {
     prefetchWhenIdle();
     return result;
   }
+  function meteredConnection() {
+    try {
+      var c = typeof navigator !== "undefined" ? navigator.connection : null;
+      if (!c) return false;
+      if (c.saveData) return true;
+      var t = String(c.type || "").toLowerCase();
+      if (t === "cellular") return true;
+      var et = String(c.effectiveType || "").toLowerCase();
+      return et === "slow-2g" || et === "2g" || et === "3g";
+    } catch (e) { return false; }
+  }
   function prefetch() {
-    return Promise.all([loadPack("play"), loadPack("more"), loadPack("banks"), loadPack("tablets"), loadPack("atlas")]);
+    return Promise.all([loadPack("play"), loadPack("more"), loadPack("banks")])
+      .then(function () { return loadPack("tablets"); })
+      .then(function () { return loadPack("atlas"); });
   }
   var prefetchScheduled = false;
   function prefetchWhenIdle() {
-    if (prefetchScheduled || headless()) return;
+    if (prefetchScheduled || headless() || meteredConnection()) return;
     prefetchScheduled = true;
     var kick = function () { prefetch(); };
     if (typeof requestIdleCallback === "function") requestIdleCallback(kick, { timeout: 4000 });

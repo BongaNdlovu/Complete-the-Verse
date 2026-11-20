@@ -842,6 +842,10 @@ body.reduced.biblical-thriller #v-brief:before,
 body.reduced.biblical-thriller #v-act:before,
 body.reduced.biblical-thriller #v-results:before,
 body.reduced .biblical-thriller .verse-stage:after{animation:none}
+body.quality-balanced .ans.sel,
+body.quality-low .ans.sel,
+body.quality-balanced .confirm-answer:not(:disabled),
+body.quality-low .confirm-answer:not(:disabled){animation:none}
 @media (max-width:900px){
   .biblical-thriller .verse-stage{width:88vw;background:rgba(7,6,7,.34)}
   .biblical-thriller .answers{gap:12px}.biblical-thriller .ans{flex:1 1 44%;min-height:56px}

@@ -1185,9 +1185,10 @@ body.reduced.fx-act #grain{opacity:.08;animation:none}
 
 /* Device profiles: Cinematic preserves every layer; Efficient removes the
    effects that cost the most GPU time while keeping the game readable. */
-body.quality-balanced #grain{opacity:.06;animation-duration:1.2s}
+body.quality-balanced #grain{opacity:.06;animation:none;mix-blend-mode:normal}
 body.quality-balanced #cinematic-fx{opacity:.62}
-body.quality-balanced .smoke-wisp{filter:blur(28px)}
+body.view-play #cinematic-fx,body.view-tablets #cinematic-fx{display:none!important}
+body.quality-balanced .smoke-wisp{display:none!important}
 /* Perf: on the balanced tier the grain stops drifting during play and the
    tablets run — a moving overlay layer forces the blend below it to re-run
    every frame of the game (quality-low hides it outright). */
@@ -1196,6 +1197,16 @@ body.quality-balanced.view-tablets #grain{animation-play-state:paused}
 body.quality-low #grain,body.quality-low #cinematic-fx,body.quality-low #viz{display:none!important}
 body.quality-low .smoke-wisp{display:none!important}
 body.quality-low #tablets-fx{display:none!important}
+body.quality-balanced .tip-modal,body.quality-balanced .playercard,body.quality-balanced .mode,
+body.quality-balanced .pwr,body.quality-balanced #pause,body.quality-balanced .setpiece-card,
+body.quality-balanced .iconbtn,body.quality-balanced #overdrive-choice,body.quality-balanced #tutorial,
+body.quality-balanced #character-pick,body.quality-balanced .seventh-lamp-cinematic,
+body.quality-balanced .relic-inspect-modal,body.quality-balanced .journey-vignette-modal,
+body.quality-balanced .jv-era,body.quality-balanced .lbrow,body.quality-balanced .node-label,
+body.quality-balanced .char-panel,body.quality-balanced .atlas-tools,body.quality-balanced .modal-backdrop,
+body.quality-balanced .powerbar,body.quality-balanced .fil,body.quality-balanced .diff,
+body.quality-balanced .toast,body.quality-balanced .menu-envelope,body.quality-balanced .sbox,
+body.quality-balanced .seal,body.quality-balanced .setrow,
 body.quality-low .playercard,body.quality-low .mode,
 body.quality-low .pwr,body.quality-low #pause,body.quality-low .setpiece-card,
 body.quality-low .iconbtn,body.quality-low #overdrive-choice,body.quality-low #tutorial,
@@ -1204,7 +1215,8 @@ body.quality-low .relic-inspect-modal,body.quality-low .journey-vignette-modal,
 body.quality-low .jv-era,body.quality-low .lbrow,body.quality-low .node-label,
 body.quality-low .char-panel,body.quality-low .atlas-tools,body.quality-low .modal-backdrop,
 body.quality-low .powerbar,body.quality-low .fil,body.quality-low .diff,
-body.quality-low .toast,
+body.quality-low .toast,body.quality-low .menu-envelope,body.quality-low .sbox,
+body.quality-low .seal,body.quality-low .setrow,
 body.reduced .playercard,body.reduced .mode,body.reduced .pwr,body.reduced #pause,
 body.reduced .char-panel,body.reduced .powerbar,body.reduced .toast,
 body.reduced .relic-inspect-modal,body.reduced .journey-vignette-modal{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}

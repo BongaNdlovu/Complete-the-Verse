@@ -1105,11 +1105,12 @@ function bindSettingsHandlers(){
 function syncHallVideo(quality){
   const v=$("hall-bg");
   if(!v || typeof v.play!=="function") return;
+  const q = effectiveQuality(quality);
   const holdForIntro=currentView==="intro" || (currentView==="boot" && !introDone && introAllowed());
   /* The hall bed plays only when quality, motion and the user's data
      preference all allow it — and it is never fetched until then. */
   // The hall is menu scenery, never a second gameplay backdrop.
-  const allow=currentView!=="play" && currentView!=="tablets" && quality!=="low" && !document.body.classList.contains("reduced") && !holdForIntro && !dataSaverOn();
+  const allow=currentView!=="play" && currentView!=="tablets" && q!=="low" && !document.body.classList.contains("reduced") && !holdForIntro && !dataSaverOn();
   if(!allow){
     if(v._hallDelay){ clearTimeout(v._hallDelay); v._hallDelay = null; }
     try{ v.pause(); }catch(e){}
@@ -1129,21 +1130,25 @@ function syncHallVideo(quality){
   v._hallDelay = setTimeout(function(){
     v._hallDelay = null;
     if(currentView==="play" || currentView==="tablets") return;
-    if(document.body.classList.contains("reduced") || dataSaverOn()) return;
+    if(document.body.classList.contains("reduced") || effectiveQuality() === "low" || dataSaverOn()) return;
     const p=v.play();
     if(p&&p.catch) p.catch(()=>{});
   }, 1500);
 }
 function autoQuality(quality){
-  if(SAVE.set.qualityLocked) return quality;
+  if(typeof SAVE !== "undefined" && SAVE && SAVE.set && SAVE.set.qualityLocked) return quality;
   if(typeof dataSaverOn === "function" && dataSaverOn()) return "low";
   /* A phone on cellular gets the efficient tier outright: the GPU-costly
      backdrop effects are exactly what mid-range devices drop frames on,
      and cellular is where every fetched megabyte also hurts. */
-  const phone = window.matchMedia && matchMedia("(max-width:720px), (pointer:coarse)").matches;
+  const phone = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width:720px), (pointer:coarse)").matches;
   if(phone && typeof cellularConnection === "function" && cellularConnection()) return "low";
   if(phone && quality === "high") return "balanced";
   return quality;
+}
+function effectiveQuality(raw){
+  const q = raw !== undefined ? raw : (typeof SAVE !== "undefined" && SAVE && SAVE.set ? SAVE.set.quality : "high");
+  return autoQuality((q === "balanced" || q === "low") ? q : "high");
 }
 function applySettings(){
   const systemReduced=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -1155,7 +1160,7 @@ function applySettings(){
   document.body.classList.toggle("contrast", !!SAVE.set.contrast);
   document.body.classList.remove("quality-high","quality-balanced","quality-low");
   /* Prefer efficient profile on small/touch devices or saveData unless the player chose. */
-  let quality = autoQuality(["high","balanced","low"].includes(SAVE.set.quality)?SAVE.set.quality:"high");
+  const quality = effectiveQuality();
   document.body.classList.add("quality-"+quality);
   syncHallVideo(quality);
   if(typeof Snd!=="undefined" && Snd.syncLevels) Snd.syncLevels();
@@ -1170,6 +1175,7 @@ function applySettings(){
 }
 
 if (typeof window !== "undefined") {
+  window.effectiveQuality = effectiveQuality;
   window.queueArtifactReveal = queueArtifactReveal;
   window.flushRevealsAfterResults = flushRevealsAfterResults;
   window.renderRelics = renderRelics;

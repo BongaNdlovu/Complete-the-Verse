@@ -59,7 +59,10 @@ function answerHoldMs(){
 function paintClockBar(frac){
   const fill = $("ring-arc");
   if(!fill) return;
-  fill.style.transform = "scaleX(" + Math.max(0, Math.min(1, frac)) + ")";
+  const val = Math.max(0, Math.min(1, frac)).toFixed(4);
+  if(fill._ctvScale === val) return;
+  fill._ctvScale = val;
+  fill.style.transform = "scaleX(" + val + ")";
 }
 
 function armTimer(dur){
@@ -95,9 +98,12 @@ function paintBlitzTimer(now){
   if(typeof R === "undefined" || !R) return false;
   const bLeft = R.blitzEnd - now;
   if(typeof document !== "undefined" && document.body){
-    document.body.classList.remove("blitz-edge","blitz-edge-2","blitz-edge-3");
     const pr = typeof Polish!=="undefined" ? Polish.blitzPressure(bLeft) : 0;
-    if(pr) document.body.classList.add(pr===3?"blitz-edge-3":pr===2?"blitz-edge-2":"blitz-edge");
+    if(pr !== R._blitzPr){
+      R._blitzPr = pr;
+      document.body.classList.remove("blitz-edge","blitz-edge-2","blitz-edge-3");
+      if(pr) document.body.classList.add(pr===3?"blitz-edge-3":pr===2?"blitz-edge-2":"blitz-edge");
+    }
   }
   if(bLeft<=0){ if(typeof timeUp === "function") timeUp(); return true; }
   R.tEnd = R.blitzEnd;

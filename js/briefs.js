@@ -1232,7 +1232,10 @@ function introAllowed(){
   const v=$("intro-video");
   if(!v || typeof v.play!=="function") return false;
   if(document.body.classList.contains("reduced")) return false;
-  if((SAVE.set.quality||"high")==="low") return false;
+  const q = (typeof window !== "undefined" && typeof window.effectiveQuality === "function")
+    ? window.effectiveQuality()
+    : ((typeof SAVE !== "undefined" && SAVE && SAVE.set && SAVE.set.quality) || "high");
+  if(q==="low") return false;
   /* An explicit data-saver preference skips the 2 MB video entirely. */
   if(dataSaverOn()) return false;
   return true;
@@ -1303,6 +1306,7 @@ function presentSaveCorrupt(then){
    mode they open (Defer.forRun). A returning player keeps the idle prefetch, so an offline session has every bank. */
 function scheduleDeferredPrefetch(){
   if(typeof Defer === "undefined" || !Defer.prefetchWhenIdle) return;
+  if(dataSaverOn() || cellularConnection()) return;
   if(!(typeof SAVE !== "undefined" && SAVE && SAVE.runs > 0)) return;
   Defer.prefetchWhenIdle();
 }

@@ -116,7 +116,7 @@ body.view-tablets .voice-caption{display:none!important}
 @keyframes tabletsShaft{
   from{opacity:.28;transform:translateX(-14px) rotate(11deg)}
   to{opacity:.66;transform:translateX(18px) rotate(11deg)}}
-body.reduced .tablets-shafts,body.motion-calm .tablets-shafts{display:none}
+body.reduced .tablets-shafts,body.motion-calm .tablets-shafts,body.quality-low .tablets-shafts,body.quality-balanced .tablets-shafts{display:none}
 /* S4: the Celestial gold and danger red moods wash the field edges. */
 .tablets-stage.gold::after{
   content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
@@ -596,9 +596,9 @@ body.reduced .tablets-crack-burst,body.motion-calm .tablets-crack-burst,body.red
 .tablets-lane .tablets-blessing span{display:block;min-width:0;overflow:hidden}
 @keyframes tabletsLaneRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 .tablets-flying-word{
-  position:fixed;z-index:90;pointer-events:none;font-family:'Cinzel',Georgia,serif;font-weight:700;font-size:1.5rem;
+  position:fixed;left:0;top:0;z-index:90;pointer-events:none;font-family:'Cinzel',Georgia,serif;font-weight:700;font-size:1.5rem;
   color:#fff5d6;text-shadow:0 0 20px #ffe082,0 0 35px #dfaa42,0 2px 4px #000;
-  transform:translate(-50%,-50%);transition:all .46s cubic-bezier(.2,.9,.3,1.2)}
+  transform:translate(-50%,-50%);transition:transform .46s cubic-bezier(.2,.9,.3,1.2)}
 .tablets-pause{
   position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
   background:rgba(0,0,0,.72)}

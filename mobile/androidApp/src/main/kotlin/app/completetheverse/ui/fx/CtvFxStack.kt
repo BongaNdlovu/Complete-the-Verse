@@ -10,17 +10,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -96,7 +94,7 @@ fun CtvFxStack(
 private fun SmokeWisps(animated: Boolean) {
     if (animated) {
         val transition = rememberInfiniteTransition(label = "smoke")
-        val drift by transition.animateFloat(
+        val drift = transition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
@@ -105,29 +103,37 @@ private fun SmokeWisps(animated: Boolean) {
             ),
             label = "smoke-drift",
         )
-        SmokeWispLayer(drift)
+        SmokeWispLayer { drift.value }
     } else {
-        SmokeWispLayer(0.35f)
+        SmokeWispLayer { 0.35f }
     }
 }
 
 @Composable
-private fun SmokeWispLayer(drift: Float) {
+private fun SmokeWispLayer(drift: () -> Float) {
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier
                 .align(Alignment.BottomStart)
-                .offset(x = (-48).dp + (24 * drift).dp, y = (18 - 10 * drift).dp)
                 .size(220.dp, 150.dp)
-                .alpha(0.13f)
+                .graphicsLayer {
+                    val d = drift()
+                    translationX = (-48f + 24f * d).dp.toPx()
+                    translationY = (18f - 10f * d).dp.toPx()
+                    alpha = 0.13f
+                }
                 .background(Color(0x66D9B667), CircleShape),
         )
         Box(
             Modifier
                 .align(Alignment.BottomEnd)
-                .offset(x = (36).dp - (20 * drift).dp, y = (8 + 12 * drift).dp)
                 .size(200.dp, 140.dp)
-                .alpha(0.10f)
+                .graphicsLayer {
+                    val d = drift()
+                    translationX = (36f - 20f * d).dp.toPx()
+                    translationY = (8f + 12f * d).dp.toPx()
+                    alpha = 0.10f
+                }
                 .background(Color(0x559A7A33), CircleShape),
         )
     }

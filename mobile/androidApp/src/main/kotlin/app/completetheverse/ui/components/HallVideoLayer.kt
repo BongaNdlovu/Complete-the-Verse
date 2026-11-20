@@ -4,7 +4,6 @@ import android.view.TextureView
 import androidx.annotation.RawRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -104,6 +103,7 @@ private fun MutedVideoLayer(
     onEnded: (() -> Unit)? = null,
     onFailed: (() -> Unit)? = null,
 ) {
+    if (!visible) return
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val endedCb by rememberUpdatedState(onEnded)
@@ -119,7 +119,7 @@ private fun MutedVideoLayer(
     }
     fun syncPlayback() {
         val started = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-        if (visible && started) player.play() else player.pause()
+        if (started) player.play() else player.pause()
     }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
@@ -136,7 +136,7 @@ private fun MutedVideoLayer(
             player.release()
         }
     }
-    DisposableEffect(lifecycleOwner, player, visible) {
+    DisposableEffect(lifecycleOwner, player) {
         val observer = LifecycleEventObserver { _, _ -> syncPlayback() }
         lifecycleOwner.lifecycle.addObserver(observer)
         syncPlayback()
@@ -144,9 +144,6 @@ private fun MutedVideoLayer(
             lifecycleOwner.lifecycle.removeObserver(observer)
             player.pause()
         }
-    }
-    LaunchedEffect(visible, player) {
-        syncPlayback()
     }
     AndroidView(
         factory = { ctx ->

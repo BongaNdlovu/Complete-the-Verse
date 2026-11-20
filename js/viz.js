@@ -11,11 +11,15 @@
 const Viz = (function(){
   const N = 56;
   let c=null, x=null, w=0, h=0, dpr=1, gradient=null,smooth=new Float32Array(N);
+  function qualityProfile(){
+    if(typeof window !== "undefined" && typeof window.effectiveQuality === "function") return window.effectiveQuality();
+    return (typeof SAVE !== "undefined" && SAVE && SAVE.set && SAVE.set.quality) || "high";
+  }
   function size(){
     c = $("viz"); if(!c || !c.getContext) return false;
-    const profile=SAVE.set.quality||"high";
+    const profile=qualityProfile();
     const phone = typeof matchMedia === "function" && matchMedia("(max-width:720px), (pointer:coarse)").matches;
-    dpr = Math.min(window.devicePixelRatio||1, phone ? 1 : (profile==="high"?2:1.35));
+    dpr = Math.min((typeof window !== "undefined" && window.devicePixelRatio) || 1, phone ? 1 : (profile==="high"?2:1.35));
     w = c.clientWidth || 900; h = c.clientHeight || 60;
     if(!w || !h) return false;
     c.width = Math.floor(w*dpr); c.height = Math.floor(h*dpr);
@@ -29,10 +33,10 @@ const Viz = (function(){
     return !!x;
   }
   function draw(t){
-    if((SAVE.set.quality||"high")==="low")return;
-    if(!c && !size()) return;
+    if(qualityProfile()==="low")return;
+    if(typeof document !== "undefined" && document.body && document.body.classList.contains("quality-low")) return;
+    if((!c || !w || !h) && !size()) return;
     if(!x) return;
-    if(Math.abs((c.clientWidth||0)*dpr - c.width) > 2) size();
     x.setTransform(dpr,0,0,dpr,0,0);
     x.clearRect(0,0,w,h);
     const data = Snd.spectrum();

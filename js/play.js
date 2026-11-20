@@ -734,8 +734,11 @@ function markUrPrologueDone(){
 }
 function heavyMediaAllowed(){
   if(document.body.classList.contains("reduced")) return false;
-  if(SAVE.set && SAVE.set.reduced) return false;
-  if((SAVE.set.quality || "high") === "low") return false;
+  if(typeof SAVE !== "undefined" && SAVE && SAVE.set && SAVE.set.reduced) return false;
+  const q = (typeof window !== "undefined" && typeof window.effectiveQuality === "function")
+    ? window.effectiveQuality()
+    : ((typeof SAVE !== "undefined" && SAVE && SAVE.set && SAVE.set.quality) || "high");
+  if(q === "low") return false;
   if(typeof navigator !== "undefined" && navigator.connection && navigator.connection.saveData) return false;
   return true;
 }

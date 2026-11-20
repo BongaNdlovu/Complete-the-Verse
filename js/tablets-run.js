@@ -84,31 +84,35 @@ function tabletsTier(streak){
   return { name:"DEVOTED", mult:mult };
 }
 function paintTabletsClock(){
+  tabletsPaintRise();
   const fill = tabletsRef("tablets-clock-fill");
   const lab = tabletsRef("tablets-clock-lab");
+  const untimed = tabletsUntimed();
+  const danger = tabletsDangerLevel();
   const max = R.tabletClockMax || tabletsClockMax() || 1;
-  const left = tabletsUntimed() ? 1 : (R.tabletClock || 0) / max;
+  const left = untimed ? 1 : (R.tabletClock || 0) / max;
   if(fill){
-    /* Perf: the sand paints with scaleX like the play clock (clocks.js) — a
-       width write here kept relaying out the bar every frame. */
     const frac = Math.min(1, Math.max(0, left)).toFixed(4);
-    if(fill._ctvFrac !== frac){
+    if(R._clockScale !== frac || fill._ctvFrac !== frac){
+      R._clockScale = frac;
       fill._ctvFrac = frac;
       fill.style.transform = "scaleX(" + frac + ")";
     }
-    fill.classList.toggle("banked", left > 1 && !tabletsUntimed());
-    fill.classList.toggle("urgent", tabletsDangerLevel() > 0);
+    fill.classList.toggle("banked", left > 1 && !untimed);
+    fill.classList.toggle("urgent", danger > 0);
   }
   if(lab){
-    const txt = tabletsUntimed() ? "Untimed Hold" : (Math.max(0, R.tabletClock || 0)).toFixed(1) + "s";
-    if(lab.textContent !== txt) lab.textContent = txt;
+    const txt = untimed ? "Untimed Hold" : (Math.max(0, R.tabletClock || 0)).toFixed(1) + "s";
+    if(R._clockText !== txt){
+      R._clockText = txt;
+      if(lab.textContent !== txt) lab.textContent = txt;
+    }
   }
-  tabletsPaintRise();
   const slotEl = tabletsRef("tablets-slot");
-  if(slotEl) slotEl.classList.toggle("urgent", tabletsDangerLevel() > 0.5);
+  if(slotEl) slotEl.classList.toggle("urgent", danger > 0.5);
   const stageEl = tabletsRef("tablets-stage");
   if(stageEl){
-    stageEl.classList.toggle("danger", tabletsDangerLevel() > 0);
+    stageEl.classList.toggle("danger", danger > 0);
     stageEl.classList.toggle("gold", !!R.tabletGlory);
     stageEl.classList.toggle("frozen", !!R.freezeOn);
     stageEl.classList.toggle("selah", (R.selahLeft || 0) > 0);
@@ -172,7 +176,13 @@ function tabletsRollFrame(){
   const target = tabletsRollTarget(win.clientHeight || 0, tabletsActiveLineTop(verse), tabletsRiseOf());
   R.tabletRollY = tabletsRollEase(R.tabletRollY || 0, target, snap, (R.tabletFrameDt || 0) * 60);
   R.tabletRollSnap = false;
-  if(sheet.style) sheet.style.transform = "translateY(" + R.tabletRollY.toFixed(1) + "px)";
+  if(sheet.style){
+    const tr = "translateY(" + R.tabletRollY.toFixed(1) + "px)";
+    if(R._rollTransform !== tr){
+      R._rollTransform = tr;
+      sheet.style.transform = tr;
+    }
+  }
 }
 /* L2: where the Favor pops. Right of the slot when the card has 190 px to spare; otherwise below the slot. */
 function tabletsPopupAnchor(msRect, slotRect){
@@ -580,26 +590,43 @@ function paintTabletsVerse(stepBlanks, gapIdx, answer){
   paintTabletsSheet();
 }
 /* R1: the carved steps roll above the current one and the coming steps below it. A new step snaps the roll. */
+function tabletsSheetStepEl(step, carved){
+  const box = document.createElement("div");
+  box.className = "tablets-sheet-step";
+  step.forEach(function(blank){ paintTabletsVerseLine(box, blank, carved); });
+  return box;
+}
+function tabletsDropFirst(host){
+  if(!host) return;
+  if(host.firstElementChild){
+    if(host.removeChild) host.removeChild(host.firstElementChild);
+    else if(host.firstElementChild.remove) host.firstElementChild.remove();
+    return;
+  }
+  if(Array.isArray(host.children) && host.children.length) host.children.shift();
+}
 function paintTabletsSheet(){
   const past = $("tablets-sheet-past"), next = $("tablets-sheet-next");
   const steps = (R && R.tabletSteps) || [];
   if(!past || !next || !steps.length) return;
   const idx = R.tabletIdx || 0;
-  /* The next step glides up, as in the reference; only a jump (a new run, a new reading) snaps. */
+  const sameSteps = R._sheetSteps === steps;
   const isNextStep = idx === R.tabletRollStep + 1;
+  if(sameSteps && R.tabletRollStep === idx && past.children.length === idx && next.children.length === steps.length - idx - 1) return;
   if(R.tabletRollStep !== idx && !isNextStep) R.tabletRollSnap = true;
   R.tabletRollStep = idx;
+  R._sheetSteps = steps;
+  if(sameSteps && isNextStep && past.children.length === idx - 1 && next.children.length === steps.length - idx){
+    past.appendChild(tabletsSheetStepEl(steps[idx - 1], true));
+    tabletsDropFirst(next);
+    return;
+  }
   fillTabletsSheet(past, steps.slice(0, idx), true);
   fillTabletsSheet(next, steps.slice(idx + 1), false);
 }
 function fillTabletsSheet(host, list, carved){
   host.innerHTML = "";
-  list.forEach(function(step){
-    const box = document.createElement("div");
-    box.className = "tablets-sheet-step";
-    step.forEach(function(blank){ paintTabletsVerseLine(box, blank, carved); });
-    host.appendChild(box);
-  });
+  list.forEach(function(step){ host.appendChild(tabletsSheetStepEl(step, carved)); });
 }
 function paintTabletsSlot(blank, kind){
   const slot = $("tablets-slot");
@@ -814,12 +841,22 @@ function paintTabletsStage(answer){
 function paintTabletsPips(){
   const host = $("tablets-pips");
   if(!host) return;
-  host.innerHTML = "";
   const ch = tabletsChapter();
   const steps = (R && R.tabletSteps) || [];
   const idx = R.tabletIdx || 0;
-  if(ch.blanks.length > 20) return;
+  if(ch.blanks.length > 20){
+    if(host.children.length) host.innerHTML = "";
+    return;
+  }
   const n = steps.length || 1;
+  if(host.children.length === steps.length){
+    for(let i = 0; i < steps.length; i++){
+      const cls = "tablets-pip" + (i < idx ? " done" : (i === idx ? " on" : ""));
+      if(host.children[i].className !== cls) host.children[i].className = cls;
+    }
+    return;
+  }
+  host.innerHTML = "";
   steps.forEach(function(_, i){
     const pip = document.createElement("i");
     pip.className = "tablets-pip" + (i < idx ? " done" : (i === idx ? " on" : ""));
@@ -865,6 +902,9 @@ function paintTabletsCompanion(site){
 }
 function paintTabletsCast(){
   const ch = tabletsChapter();
+  const key = ch.id + "|" + (R && R.tabletTutorial ? 1 : 0);
+  if(R && R._castKey === key) return;
+  if(R) R._castKey = key;
   const site = tabletsParentSite();
   paintTabletsPlaceCard(ch, site);
   paintTabletsCompanion(site);
@@ -891,10 +931,17 @@ function paintTabletsTier(){
   if(pill) pill.classList.toggle("elevated", (R.streak || 0) >= 3);
 }
 function paintTabletsFreeze(){
+  const pct = Math.min(100, Math.round(R.freeze || 0));
+  const on = !!R.freezeOn;
+  const ready = on || (R.freeze || 0) >= 100;
+  const sec = on ? Math.ceil(R.freezeLeft || 0) : 0;
+  const tut = !!R.tabletTutorial;
+  const key = pct + "|" + (on ? 1 : 0) + "|" + (ready ? 1 : 0) + "|" + sec + "|" + (tut ? 1 : 0);
+  if(R._freezeKey === key) return;
+  R._freezeKey = key;
   const fill = tabletsRef("tablets-freeze-fill");
   const status = tabletsRef("tablets-freeze-status");
   const panel = tabletsRef("tablets-freeze");
-  const pct = Math.min(100, Math.round(R.freeze || 0));
   /* Perf: scaleX rides the compositor; the write is skipped when the round
      percent has not moved. */
   if(fill){
@@ -905,18 +952,15 @@ function paintTabletsFreeze(){
     }
   }
   if(status){
-    let txt;
-    if(R.freezeOn) txt = Math.ceil(R.freezeLeft || 0) + "s";
-    else if((R.freeze || 0) >= 100) txt = "READY!";
-    else txt = pct + "%";
+    const txt = on ? sec + "s" : (ready ? "READY!" : pct + "%");
     if(status.textContent !== txt) status.textContent = txt;
   }
   if(panel){
-    panel.classList.toggle("ready", !!(R.freezeOn || (R.freeze || 0) >= 100));
-    panel.classList.toggle("spent", !!R.tabletTutorial);
+    panel.classList.toggle("ready", ready);
+    panel.classList.toggle("spent", tut);
   }
-  const aura = $("tablets-aura");
-  if(aura) aura.classList.toggle("frozen", !!R.freezeOn);
+  const aura = tabletsRef("tablets-aura");
+  if(aura) aura.classList.toggle("frozen", on);
 }
 function tabletsRemainText(){
   const steps = (typeof R !== "undefined" && R && R.tabletSteps) || [];
@@ -1025,7 +1069,11 @@ function paintTabletsPowers(){
   if(lamps){
     const left = Math.max(0, (R.tabletLives || 1) - (R.tabletMiss || 0));
     lamps.dataset.lampsLeft = String(left);
-    lamps.innerHTML = tabletsSealsMarkup(left, R.tabletLives || 1);
+    const markup = tabletsSealsMarkup(left, R.tabletLives || 1);
+    if(R._lampsHtml !== markup){
+      R._lampsHtml = markup;
+      lamps.innerHTML = markup;
+    }
     /* FX9: screen readers hear the lamp count, not the seal glyphs. */
     lamps.setAttribute("aria-label", "Lamps: " + left + " lit");
     lamps.classList.toggle("low", left <= 1);
@@ -1301,14 +1349,17 @@ function tabletsApplyTrauma(amount){
   /* FX12: the miss haptic is the miss's one pattern; the trauma only shakes the stage. */
 }
 function tabletsTickTrauma(dt){
+  if(R.trauma > 0) R.trauma = Math.max(0, R.trauma - dt * 1.8);
   if(!(R.trauma > 0)){
-    const stage = $("tablets-stage");
+    if(!R._traumaActive) return;
+    R._traumaActive = false;
+    const stage = tabletsRef("tablets-stage");
     if(stage && stage.style) stage.style.transform = "";
     return;
   }
-  R.trauma = Math.max(0, R.trauma - dt * 1.8);
-  const stage = $("tablets-stage");
+  const stage = tabletsRef("tablets-stage");
   if(!stage || !stage.style) return;
+  R._traumaActive = true;
   const shake = R.trauma * R.trauma * 16;
   const rx = (Math.random() * 2 - 1) * shake;
   const ry = (Math.random() * 2 - 1) * shake;
@@ -1750,9 +1801,9 @@ function tabletsTick(now){
   }
   if(R.ended) return;
   tabletsHeartbeat(dt);
+  paintTabletsClock();
   tabletsTickTrauma(dt);
   drawTabletsFx(dt);
-  paintTabletsClock();
   const ladderMarker = tabletsRef("tablets-ladder-marker");
   if(ladderMarker){
     const y = tabletsLadderTop(tabletsRiseOf()) * tabletsLadderH / 100;
@@ -1852,6 +1903,16 @@ function startTabletsLoop(){
   R.tabletReviewTotal = 0;
   R.tabletChapterSteps = null;
   R.trauma = 0;
+  R._traumaActive = false;
+  R._clockScale = "";
+  R._clockText = "";
+  R._freezeKey = "";
+  R._castKey = "";
+  R._lampsHtml = "";
+  R._rollTransform = "";
+  R._sheetSteps = null;
+  const stageEl = tabletsRef("tablets-stage");
+  if(stageEl && stageEl.style) stageEl.style.transform = "";
   tabletsResetBlankAids();
   R.tabletTotal = R.tabletSteps.length;
   R.qTotal = ch.blanks.length;
@@ -2029,7 +2090,6 @@ function tabletsSpeakStart(){
 function startTabletsStage(){
   bindTabletsChrome();
   tabletsApplyStone((typeof SAVE !== "undefined" && SAVE.set && SAVE.set.tabletStone) || "sandstone");
-  tabletsFxInit();
   const ch = tabletsChapter();
   const site = tabletsParentSite();
   if($("hud-round")) $("hud-round").textContent = ch.name;
@@ -2042,6 +2102,7 @@ function startTabletsStage(){
     Backdrop.palette((arc && arc.pal) || "act2");
   }
   go("tablets");
+  tabletsFxInit();
   if(typeof applySiteSky === "function") applySiteSky(site ? site.id : null);
   startTabletsLoop();
   tabletsSpeakStart();
@@ -2189,23 +2250,17 @@ function spawnTabletsRing(x, y, color, size, width){
   tabletsFx.rings.push({ x:x, y:y, life:1, decay:0.035, color:color || "255,225,130", size:size || 72, width:width || 2.5 });
 }
 function drawTabletsFx(dt){
+  if(document.body && document.body.classList.contains("quality-low")) return;
   const ctx = tabletsFx.ctx;
   if(!ctx) return;
-  /* Perf: the stage is re-measured on the first tick, on resize and every
-     45th frame — a clientWidth read every frame forced a style flush 60
-     times a second. The canvas is sized before the view is shown (0 x 0), so
-     the first tick still follows the laid-out stage. */
-  R.tabletFrameCount = (R.tabletFrameCount || 0) + 1;
-  const stage = tabletsRef("tablets-stage");
-  if(stage && (tabletsFx.w === 0 || R.tabletFrameCount % 45 === 0) &&
-     stage.clientWidth > 0 && (stage.clientWidth !== tabletsFx.w || stage.clientHeight !== tabletsFx.h)) tabletsFxSize();
+  if(!tabletsFx.w || !tabletsFx.h) tabletsFxSize();
   const w = tabletsFx.w;
   const h = tabletsFx.h;
   ctx.clearRect(0, 0, w, h);
   /* FX5: in the last 30% of the climb the embers rest; the danger wash and the sparks still draw and age. */
   const late = !!(typeof R !== "undefined" && R) && tabletsDangerLevel() > 0;
   drawTabletsDanger(ctx, w, h);
-  (late ? [] : tabletsFx.embers).forEach(function(p){
+  if(!late) tabletsFx.embers.forEach(function(p){
     p.x += p.vx * (dt * 60);
     p.y += p.vy * (dt * 60);
     p.life += dt * 60;
@@ -2272,20 +2327,21 @@ function tabletsFlyWord(fromBtn, toSlot, text, done){
   /* The word carves at once; the flying word is the flourish over it. */
   land();
   if(!start.width || (start.left === target.left && start.top === target.top)) return;
+  const sx = start.left + start.width / 2;
+  const sy = start.top + start.height / 2;
+  const tx = target.left + target.width / 2;
+  const ty = target.top + target.height / 2;
   const flyer = document.createElement("div");
   flyer.className = "tablets-flying-word";
   flyer.textContent = text;
-  flyer.style.left = (start.left + start.width / 2) + "px";
-  flyer.style.top = (start.top + start.height / 2) + "px";
+  flyer.style.transform = "translate3d(" + sx + "px," + sy + "px,0) translate(-50%,-50%) scale(1)";
   document.body.appendChild(flyer);
-  spawnTabletsSparks(start.left + start.width / 2, start.top + start.height / 2, 10);
+  spawnTabletsSparks(sx, sy, 10);
   requestAnimationFrame(function(){
-    flyer.style.left = (target.left + target.width / 2) + "px";
-    flyer.style.top = (target.top + target.height / 2) + "px";
-    flyer.style.transform = "translate(-50%,-50%) scale(1.15)";
+    flyer.style.transform = "translate3d(" + tx + "px," + ty + "px,0) translate(-50%,-50%) scale(1.15)";
   });
   setTimeout(function(){
-    spawnTabletsSparks(target.left + target.width / 2, target.top + target.height / 2, 16);
+    spawnTabletsSparks(tx, ty, 16);
     try{ flyer.remove(); }catch(e){}
   }, 460);
 }

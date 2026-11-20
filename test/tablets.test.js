@@ -2067,6 +2067,254 @@ const toneCount = function(sb, dur){
   }), true);
   eq("the OT set begins from Genesis", Tablets.chapter(ot[0]).r.indexOf("Genesis") === 0, true);
 }
+{
+  const sb = boot();
+  exec(sb, "startRun('tablets','watchman')");
+  exec(sb, `
+    var __ops = [], __widthWrites = 0, __clockTransformWrites = 0, __labWrites = 0, __sheetWrites = 0;
+    var __roll = $('tablets-roll');
+    Object.defineProperty(__roll, 'clientHeight', { get: function(){ __ops.push('read:roll'); return 400; }, configurable: true });
+    var __fill = $('tablets-clock-fill');
+    var __fillStyle = {};
+    __fill.style = new Proxy(__fillStyle, {
+      get: function(t, k){ return t[k] || ''; },
+      set: function(t, k, v){
+        if(k === 'width') __widthWrites++;
+        if(k === 'transform') __clockTransformWrites++;
+        __ops.push('write:fill.' + String(k));
+        t[k] = v;
+        return true;
+      }
+    });
+    var __sheet = $('tablets-sheet');
+    var __sheetStyle = {};
+    __sheet.style = new Proxy(__sheetStyle, {
+      get: function(t, k){ return t[k] || ''; },
+      set: function(t, k, v){
+        if(k === 'transform') __sheetWrites++;
+        __ops.push('write:sheet.' + String(k));
+        t[k] = v;
+        return true;
+      }
+    });
+    var __lab = $('tablets-clock-lab');
+    var __labTxt = __lab.textContent;
+    Object.defineProperty(__lab, 'textContent', {
+      get: function(){ return __labTxt; },
+      set: function(v){ __labWrites++; __ops.push('write:lab'); __labTxt = v; },
+      configurable: true
+    });
+    ['tablets-clock-fill', 'tablets-slot', 'tablets-stage'].forEach(function(id){
+      var el = $(id);
+      var origToggle = el.classList.toggle.bind(el.classList);
+      el.classList.toggle = function(c, f){ __ops.push('write:class.' + id); return origToggle(c, f); };
+    });
+    R.tabletClock = R.tabletClockMax * 0.5;
+    R.tabletRollSnap = false;
+    paintTabletsClock();
+  `);
+  eq("paintTabletsClock writes no style.width", read(sb, "__widthWrites"), 0);
+  ok("paintTabletsClock paints scaleX transform", read(sb, "__fillStyle.transform.indexOf('scaleX(') === 0"));
+  const readIdx = read(sb, "__ops.lastIndexOf('read:roll')");
+  const firstClockWrite = read(sb, "__ops.findIndex(function(op){ return op === 'write:fill.transform' || op === 'write:lab' || op.indexOf('write:class.') === 0; })");
+  ok("paintTabletsClock reads roll layout before style/class writes", readIdx >= 0 && firstClockWrite > readIdx, { readIdx, firstClockWrite });
+  exec(sb, "R.tabletRollSnap = true; paintTabletsClock(); __clockTransformWrites = 0; __labWrites = 0; __sheetWrites = 0; paintTabletsClock();");
+  eq("paintTabletsClock skips transform rewrite when unchanged", read(sb, "__clockTransformWrites"), 0);
+  eq("paintTabletsClock skips label rewrite when unchanged", read(sb, "__labWrites"), 0);
+  eq("tabletsRollFrame skips sheet transform rewrite when unchanged", read(sb, "__sheetWrites"), 0);
+}
+{
+  const sb = boot();
+  exec(sb, "startRun('tablets','watchman'); var __order = []; var _pc = paintTabletsClock, _tt = tabletsTickTrauma, _df = drawTabletsFx; paintTabletsClock = function(){ __order.push('clock'); _pc(); }; tabletsTickTrauma = function(dt){ __order.push('trauma'); _tt(dt); }; drawTabletsFx = function(dt){ __order.push('fx'); _df(dt); }; tabletsTick(R.tabletLast + 16);");
+  eq("tabletsTick paints clock before trauma and fx", read(sb, "__order.join(',')"), "clock,trauma,fx");
+}
+{
+  const sb = boot();
+  exec(sb, "startRun('tablets','watchman')");
+  exec(sb, `
+    var __traumaWrites = 0, __lastTrauma = null;
+    var __stage = $('tablets-stage');
+    __stage.style = new Proxy({}, {
+      get: function(t, k){ return t[k] || ''; },
+      set: function(t, k, v){
+        if(k === 'transform'){ __traumaWrites++; __lastTrauma = v; }
+        t[k] = v;
+        return true;
+      }
+    });
+    tabletsTickTrauma(0.016);
+    tabletsTickTrauma(0.016);
+  `);
+  eq("tabletsTickTrauma performs 0 idle DOM writes", read(sb, "__traumaWrites"), 0);
+  exec(sb, "R.trauma = 0.2; tabletsTickTrauma(0.016)");
+  eq("tabletsTickTrauma writes transform while shaking", read(sb, "__traumaWrites"), 1);
+  ok("tabletsTickTrauma sets translate transform", read(sb, "String(__lastTrauma).indexOf('translate(') === 0"));
+  exec(sb, "__traumaWrites = 0; R.trauma = 0.05; tabletsTickTrauma(0.1)");
+  eq("tabletsTickTrauma clears transform once on decay to 0", read(sb, "__traumaWrites"), 1);
+  eq("tabletsTickTrauma resets transform to empty string", read(sb, "__lastTrauma"), "");
+  exec(sb, "__traumaWrites = 0; tabletsTickTrauma(0.016); tabletsTickTrauma(0.016)");
+  eq("tabletsTickTrauma performs 0 idle writes after clearing", read(sb, "__traumaWrites"), 0);
+}
+{
+  const sb = boot();
+  exec(sb, "startRun('tablets','watchman')");
+  exec(sb, `
+    var __fzWidthWrites = 0, __fzTransformWrites = 0, __fzLastTransform = '', __fzToggles = 0, __auraToggles = 0;
+    var __fill = $('tablets-freeze-fill');
+    var __style = { transform: __fill.style.transform };
+    __fill.style = new Proxy(__style, {
+      get: function(t, k){ return t[k] || ''; },
+      set: function(t, k, v){
+        if(k === 'width') __fzWidthWrites++;
+        if(k === 'transform'){ __fzTransformWrites++; __fzLastTransform = v; }
+        t[k] = v;
+        return true;
+      }
+    });
+    var __panel = $('tablets-freeze');
+    var __origPanelToggle = __panel.classList.toggle.bind(__panel.classList);
+    __panel.classList.toggle = function(c, f){ __fzToggles++; return __origPanelToggle(c, f); };
+    var __aura = $('tablets-aura');
+    var __origAuraToggle = __aura.classList.toggle.bind(__aura.classList);
+    __aura.classList.toggle = function(c, f){ __auraToggles++; return __origAuraToggle(c, f); };
+    paintTabletsFreeze();
+  `);
+  eq("paintTabletsFreeze skips unchanged transform writes", read(sb, "__fzTransformWrites"), 0);
+  eq("paintTabletsFreeze skips unchanged class toggles", read(sb, "__fzToggles + __auraToggles"), 0);
+  exec(sb, "R.freeze = 42; paintTabletsFreeze()");
+  eq("paintTabletsFreeze writes no style.width", read(sb, "__fzWidthWrites"), 0);
+  eq("paintTabletsFreeze writes scaleX transform on change", read(sb, "__fzTransformWrites"), 1);
+  eq("paintTabletsFreeze sets scaleX(0.4200)", read(sb, "__fzLastTransform"), "scaleX(0.4200)");
+  ok("paintTabletsFreeze toggles panel on change", read(sb, "__fzToggles > 0"));
+  exec(sb, "__fzTransformWrites = 0; __fzToggles = 0; __auraToggles = 0; paintTabletsFreeze()");
+  eq("paintTabletsFreeze skips repeat transform write when key matches", read(sb, "__fzTransformWrites"), 0);
+  eq("paintTabletsFreeze skips repeat class toggles when key matches", read(sb, "__fzToggles + __auraToggles"), 0);
+  exec(sb, "R.freeze = 100; R.freezeOn = true; R.freezeLeft = 4.2; paintTabletsFreeze()");
+  eq("paintTabletsFreeze scales to 1 on full freeze", read(sb, "__fzLastTransform"), "scaleX(1.0000)");
+  eq("paintTabletsFreeze updates status seconds", read(sb, "$('tablets-freeze-status').textContent"), "5s");
+}
+{
+  const sb = boot();
+  exec(sb, "startRun('tablets','watchman')");
+  exec(sb, `
+    var __cwReads = 0, __chReads = 0, __clearCalls = 0;
+    var __ctx = new Proxy({}, {
+      get: function(t, k){
+        if(k === 'clearRect') return function(){ __clearCalls++; };
+        if(k === 'createRadialGradient') return function(){ return { addColorStop: function(){} }; };
+        return function(){};
+      },
+      set: function(){ return true; }
+    });
+    $('tablets-fx').getContext = function(){ return __ctx; };
+    var __stage = $('tablets-stage');
+    Object.defineProperty(__stage, 'clientWidth', { get: function(){ __cwReads++; return 800; }, configurable: true });
+    Object.defineProperty(__stage, 'clientHeight', { get: function(){ __chReads++; return 450; }, configurable: true });
+    tabletsFxInit();
+    __cwReads = 0;
+    __chReads = 0;
+    __clearCalls = 0;
+    for(var i = 0; i < 100; i++) drawTabletsFx(0.016);
+  `);
+  eq("drawTabletsFx performs 0 clientWidth reads once sized", read(sb, "__cwReads"), 0);
+  eq("drawTabletsFx performs 0 clientHeight reads once sized", read(sb, "__chReads"), 0);
+  eq("drawTabletsFx draws all 100 frames on normal quality", read(sb, "__clearCalls"), 100);
+  exec(sb, "document.body.classList.add('quality-low'); __clearCalls = 0; drawTabletsFx(0.016)");
+  eq("drawTabletsFx skips drawing under quality-low", read(sb, "__clearCalls"), 0);
+}
+{
+  const sb = boot();
+  exec(sb, "SAVE.tablets.psalm23 = { held: true }; SAVE.tablets.psalm91 = { held: true }; persist(); startRun('tablets','watchman',{tabletChapter:'john1'})");
+  eq("John 1 initial past sheet is empty", read(sb, "$('tablets-sheet-past').children.length"), 0);
+  eq("John 1 initial next sheet has 50 steps", read(sb, "$('tablets-sheet-next').children.length"), 50);
+  exec(sb, `
+    var __past = $('tablets-sheet-past'), __next = $('tablets-sheet-next');
+    window.__keptNext1 = __next.children[1];
+    window.__keptLast = __next.children[49];
+    window.__pastAppends = 0;
+    window.__nextAppends = 0;
+    var __origPastAppend = __past.appendChild.bind(__past);
+    __past.appendChild = function(c){ window.__pastAppends++; return __origPastAppend(c); };
+    var __origNextAppend = __next.appendChild.bind(__next);
+    __next.appendChild = function(c){ window.__nextAppends++; return __origNextAppend(c); };
+    paintTabletsSheet();
+  `);
+  eq("paintTabletsSheet is a no-op when step is unchanged", read(sb, "window.__pastAppends + window.__nextAppends"), 0);
+  stubRandom(sb, 0.9);
+  exec(sb, "tabletsResolve(true); tabletsFinishResolve(true)");
+  eq("John 1 O(1) advance appends 1 step to past", read(sb, "window.__pastAppends"), 1);
+  eq("John 1 O(1) advance never rebuilds next", read(sb, "window.__nextAppends"), 0);
+  eq("John 1 past sheet grows to 1", read(sb, "$('tablets-sheet-past').children.length"), 1);
+  eq("John 1 next sheet shrinks to 49", read(sb, "$('tablets-sheet-next').children.length"), 49);
+  ok("John 1 next sheet keeps existing DOM nodes", read(sb, "$('tablets-sheet-next').children[0] === window.__keptNext1 && $('tablets-sheet-next').children[48] === window.__keptLast"));
+  exec(sb, "window.__pastAppends = 0; window.__nextAppends = 0; R.tabletIdx = 10; R.tabletRollSnap = false; paintTabletsSheet()");
+  eq("John 1 jump rebuilds past sheet to 10", read(sb, "window.__pastAppends"), 10);
+  eq("John 1 jump rebuilds next sheet to 40", read(sb, "window.__nextAppends"), 40);
+  eq("John 1 jump sets tabletRollSnap", read(sb, "R.tabletRollSnap"), true);
+}
+{
+  const sb = boot();
+  exec(sb, "startRun('tablets','watchman')");
+  exec(sb, "window.__pip0 = $('tablets-pips').children[0]; window.__pip1 = $('tablets-pips').children[1]; R.tabletIdx = 1; paintTabletsPips()");
+  ok("paintTabletsPips reuses existing pip nodes in-place", read(sb, "$('tablets-pips').children[0] === window.__pip0 && $('tablets-pips').children[1] === window.__pip1"));
+  eq("reused pip 0 gets done class", read(sb, "window.__pip0.className"), "tablets-pip done");
+  eq("reused pip 1 gets on class", read(sb, "window.__pip1.className"), "tablets-pip on");
+}
+{
+  const sb = boot();
+  exec(sb, "startRun('tablets','watchman')");
+  exec(sb, `
+    var __flyLeftWrites = 0, __flyTopWrites = 0, __flyTransforms = [], __rafQueue = [];
+    requestAnimationFrame = function(fn){ __rafQueue.push(fn); return __rafQueue.length; };
+    var __origCreate = document.createElement.bind(document);
+    document.createElement = function(tag){
+      var el = __origCreate(tag);
+      if(tag === 'div'){
+        var __s = {};
+        el.style = new Proxy(__s, {
+          get: function(t, k){ return t[k] || ''; },
+          set: function(t, k, v){
+            if(k === 'left') __flyLeftWrites++;
+            if(k === 'top') __flyTopWrites++;
+            if(k === 'transform') __flyTransforms.push(v);
+            t[k] = v;
+            return true;
+          }
+        });
+      }
+      return el;
+    };
+    var __from = { getBoundingClientRect: function(){ return { left: 100, top: 300, width: 80, height: 40 }; } };
+    var __to = { getBoundingClientRect: function(){ return { left: 200, top: 100, width: 120, height: 48 }; } };
+    tabletsFlyWord(__from, __to, 'want');
+  `);
+  eq("tabletsFlyWord writes no style.left", read(sb, "__flyLeftWrites"), 0);
+  eq("tabletsFlyWord writes no style.top", read(sb, "__flyTopWrites"), 0);
+  eq("tabletsFlyWord sets initial translate3d transform", read(sb, "__flyTransforms[0]"), "translate3d(140px,320px,0) translate(-50%,-50%) scale(1)");
+  exec(sb, "if(__rafQueue.length) __rafQueue[__rafQueue.length - 1]()");
+  eq("tabletsFlyWord animates target translate3d transform", read(sb, "__flyTransforms[1]"), "translate3d(260px,124px,0) translate(-50%,-50%) scale(1.15)");
+}
+{
+  const sb = boot();
+  exec(sb, "startRun('tablets','watchman',{tabletChapter:'genesis1'})");
+  exec(sb, `
+    var __placeWrites = 0;
+    var __place = $('tablets-place');
+    var __txt = __place.textContent;
+    Object.defineProperty(__place, 'textContent', {
+      get: function(){ return __txt; },
+      set: function(v){ __placeWrites++; __txt = v; },
+      configurable: true
+    });
+    paintTabletsCast();
+    paintTabletsHud();
+  `);
+  eq("paintTabletsCast dedups repeat calls on same chapter", read(sb, "__placeWrites"), 0);
+  exec(sb, "R.tabletTutorial = true; paintTabletsCast()");
+  eq("paintTabletsCast repaints when tutorial flag changes", read(sb, "__placeWrites"), 1);
+  exec(sb, "__placeWrites = 0; R.tabletChapter = 'psalm23'; R.tabletTutorial = false; paintTabletsCast()");
+  eq("paintTabletsCast repaints when chapter changes", read(sb, "__placeWrites"), 1);
+}
 unstubRandom();
 if (fail) {
   console.log("FAIL — tablets · " + pass + " passed · " + fail + " failed");
