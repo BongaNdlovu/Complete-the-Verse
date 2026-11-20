@@ -38,7 +38,7 @@ const DEFAULT_SAVE = {
        tutorialDone:false, tutorialSeen:false, tabletsTutorialDone:false, introPlayed:false, liveWeather:true, coldOpenDone:false, urPrologueDone:false, quiet:false, contrast:false, haptics:true,
        singleTap:true,
        translation:"kjv", translationChosen:false,
-       character:"amina", scholarId:"amina", playerName:"", profileDone:false, tabletStone:"sandstone", tabletTrial:false,
+       character:"amina", scholarId:"amina", playerName:"", profileDone:false, tabletStone:"sandstone", tabletTrial:false, tabletCols:3,
        vkb:false,
        noticeBox:{},
        /* legacy keys kept so old saves merge cleanly */
@@ -59,6 +59,18 @@ function mergeNoticeBoxSave(s){
   return box;
 }
 
+function sanitizeMissed(list){
+  const seen = {};
+  const out = [];
+  list.forEach(function(n){
+    if(typeof n === "number" && Number.isInteger(n) && n >= 0){
+      const v = n || 0;
+      if(!seen[v]){ seen[v] = true; out.push(v); }
+    }
+  });
+  return out.sort(function(a, b){ return a - b; });
+}
+
 function mergeTabletsSave(s){
   const t = (s && s.tablets) || {};
   const ids = (typeof Tablets !== "undefined" && Tablets.chapters)
@@ -66,7 +78,13 @@ function mergeTabletsSave(s){
     : ["psalm23","psalm91","john1"];
   const out = {};
   Object.keys(t).forEach(function(k){
-    out[k] = Object.assign({best:0,held:false}, t[k] || {});
+    const rec = t[k];
+    out[k] = Object.assign({best:0,held:false}, rec || {});
+    if(rec && Array.isArray(rec.missed)){
+      const clean = sanitizeMissed(rec.missed);
+      if(clean.length) out[k].missed = clean;
+      else delete out[k].missed;
+    }
   });
   ids.forEach(function(id){
     if(!out[id]) out[id] = Object.assign({best:0,held:false}, t[id] || {});

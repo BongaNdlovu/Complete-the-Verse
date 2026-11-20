@@ -602,14 +602,15 @@ function startRunPracticeLen(mode, options, isPilgrim, siteDraw){
 function startRunTabletState(mode, options){
   const chapter = (options && options.tabletChapter) || "psalm23";
   const tutorial = mode==="tablets" && (!!(options && options.tabletTutorial) || chapter === "prayer");
+  const drill = mode === "tablets" && !!(options && options.tabletDrill);
   const level = tutorial ? 1
     : (mode==="tablets" && typeof Tablets !== "undefined" && Tablets.pickLevel)
       ? Tablets.pickLevel(chapter, SAVE, options && options.tabletLevel)
       : 1;
   const fromRoad = !!(options && options.fromRoad);
   /* P1: the saved mode is read here and fixed for the run; a road run or the tutorial is a Hold. */
-  const runMode = (typeof Tablets !== "undefined" && Tablets.modeOf) ? Tablets.modeOf(SAVE, tutorial, fromRoad) : "hold";
-  return { chapter: chapter, tutorial: tutorial, level: level, fromRoad: fromRoad, mode: runMode };
+  const runMode = drill ? "hold" : ((typeof Tablets !== "undefined" && Tablets.modeOf) ? Tablets.modeOf(SAVE, tutorial, fromRoad) : "hold");
+  return { chapter: chapter, tutorial: tutorial, drill: drill, level: level, fromRoad: fromRoad, mode: runMode };
 }
 function startRunTeamState(mode, options){
   if(mode!=="team") return { teamSide: null, teams: null };
@@ -665,6 +666,7 @@ function assignStartRun(mode, D, runToken, isPilgrim, siteId, siteIndex, siteDra
     tabletLevel: tab.level,
     tabletTutorial: tab.tutorial,
     tabletMode: tab.mode,
+    tabletDrill: tab.drill,
     fromRoad: tab.fromRoad
   });
 }

@@ -4,7 +4,7 @@
     "tablets.json",
     "verses.json"
   ],
-  "sourceHash": "dc4494a14ab382bd3576f9c78f5c24c1064e9632e78eaa7177168f120288d477",
+  "sourceHash": "8884c337f40ffc9fd080ea69c45cb1a1a6ad5ff2dccaf03216cae96964071d18",
   "sources": [
     "js/bank.js",
     "js/passages.js",

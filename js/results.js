@@ -261,11 +261,24 @@ function recordRoadTabletHold(id, pct){
   const nxt = Pilgrimage.currentSite(SAVE.pilgrim);
   if(nxt && nxt.id !== id && Pilgrimage.isUnlocked(SAVE.pilgrim, nxt.id)) pendingUnlockId = nxt.id;
 }
+function updateTabletsMissedSave(rec){
+  const clean = R.tabletCleanIdx || [];
+  const next = (rec.missed || []).filter(function(i){ return clean.indexOf(i) < 0; }).concat(R.tabletMissedIdx || []);
+  const uniq = next.filter(function(i, k){ return Number.isInteger(i) && i >= 0 && next.indexOf(i) === k; });
+  uniq.sort(function(a, b){ return a - b; });
+  if(uniq.length) rec.missed = uniq;
+  else delete rec.missed;
+}
 function persistTabletsChapter(id, pct, nowHeld){
   if(!SAVE.tablets) SAVE.tablets = {};
   const key = (typeof Tablets !== "undefined" && Tablets.editionKey) ? Tablets.editionKey(id) : id;
   if(!SAVE.tablets[key]) SAVE.tablets[key] = {best:0,held:false};
   const rec = Object.assign({best:0,held:false}, SAVE.tablets[key] || {});
+  if(R.tabletDrill){
+    updateTabletsMissedSave(rec);
+    SAVE.tablets[key] = rec;
+    return;
+  }
   rec.best = Math.max(rec.best || 0, pct);
   /* One pace per chapter: a clean Hold is the chapter's Hold, counted once. */
   const firstHold = nowHeld && !rec.held;
@@ -275,6 +288,7 @@ function persistTabletsChapter(id, pct, nowHeld){
   if(nowHeld && R.tabletMode === "judgment") rec.judgment = true;
   /* P3: Endless keeps the most words carved, whatever the run ends on. */
   if(R.tabletMode === "endless") rec.endlessBest = Math.max(rec.endlessBest || 0, R.correct || 0);
+  updateTabletsMissedSave(rec);
   SAVE.tablets[key] = rec;
   if(nowHeld) recordRoadTabletHold(id, pct);
 }
@@ -286,6 +300,11 @@ function persistTabletsOil(){
 }
 function persistTabletsRecord(){
   if(R.tabletTutorial) return { road: null, isRecord: false, prevBest: 0, dailyRecorded: false };
+  if(R.tabletDrill){
+    persistTabletsChapter(R.tabletChapter || "psalm23", 0, false);
+    persistTabletsOil();
+    return { road: null, isRecord: false, prevBest: SAVE.best.tablets || 0, dailyRecorded: false };
+  }
   const pct = R.tabletEndlessHeld ? 100 : Math.round(((R.tabletIdx || 0) / (R.tabletTotal || 1)) * 100);
   const prevBest = SAVE.best.tablets || 0;
   const isRecord = pct > prevBest;
@@ -471,7 +490,8 @@ function prefetchNextSiteMedia(){
 function tabletsRetryRun(){
   startRun("tablets", R.diff.key, {
     tabletChapter: R.tabletChapter || "psalm23",
-    fromRoad: !!R.fromRoad
+    fromRoad: !!R.fromRoad,
+    tabletDrill: !!R.tabletDrill
   });
 }
 function tabletsRetryLabel(){
@@ -479,6 +499,7 @@ function tabletsRetryLabel(){
 }
 function tabletsKickText(o){
   if(o.reason==="abandon") return "The run was abandoned";
+  if(R.tabletDrill) return tabletsHeld() ? "Missed lines drilled" : "Drill ended";
   if(!(typeof Tablets!=="undefined" && Tablets.held(R))) return "The tablet shattered";
   if(typeof Tablets!=="undefined" && Tablets.holdKick) return Tablets.holdKick(R.tabletChapter || "psalm23", SAVE);
   return "The manuscript held";
@@ -527,12 +548,24 @@ function tabletsWordsCarvedText(){
   if(R.tabletMode === "endless" && (R.tabletPass || 1) > 1) return R.correct + " over " + R.tabletPass + " readings";
   return R.correct + " / " + R.qTotal;
 }
+function tabletsRunRank(){
+  if(typeof Tablets === "undefined" || !Tablets.rules || typeof Tablets.rules.rank !== "function") return "—";
+  const lit = Math.max(0, (R.tabletLives || 1) - (R.tabletMiss || 0));
+  return Tablets.rules.rank(R.correct || 0, R.qTotal || 0, R.tabletMiss || 0, lit);
+}
+function tabletsGradeBreakdownText(){
+  const g = R.tabletGrades || {};
+  return "Fresh sand " + (g.divine||0) + " · Sure " + (g.sacred||0) + " · Carved " + (g.carved||0) + " · Last grain " + (g.clutch||0);
+}
 function tabletsResultsBreakdownHtml(o, row){
   const chKey = (typeof Tablets !== "undefined" && Tablets.editionKey) ? Tablets.editionKey(R.tabletChapter) : R.tabletChapter;
   /* F4: a run that read its missed lines again shows how many it carved the second time. */
   const review = R.tabletReviewTotal ? row("Review", (R.tabletReviewKept || 0) + " / " + R.tabletReviewTotal + " carved again") : "";
   return row("Words carved", tabletsWordsCarvedText()) + review +
     row("Hold", tabletsHeld() ? "Held" : "Shattered") +
+    (R.tabletMode === "judgment" ? row("Mode", "Judgment · 1 lamp") : "") +
+    row("Rank", tabletsRunRank()) +
+    row("Carves", tabletsGradeBreakdownText()) +
     row("Chapter best", ((SAVE.tablets && SAVE.tablets[chKey] && SAVE.tablets[chKey].best) || 0)+"%") +
     '<div class="brow tot"><span>Final</span><b>'+fmt(o.total)+'</b></div>';
 }
@@ -574,6 +607,7 @@ function renderResultsStats(o){
       stat(R.qTotal, "Tablets in chapter") +
       stat(R.best, "Longest carve") +
       stat(Math.round(o.acc*100)+"%", "Accuracy") +
+      stat(tabletsRunRank(), "Rank") +
       stat((SAVE.tablets && SAVE.tablets[chKey] && SAVE.tablets[chKey].best || 0)+"%", "Chapter best");
     return;
   }
@@ -685,10 +719,29 @@ function resultsNextRoadContinue(){
     startRun("pilgrimage", R.diff.key);
   }};
 }
+function resultsPlayableTablets(){
+  if(typeof Tablets.playableList === "function") return Tablets.playableList();
+  const out = [];
+  [1, 2, 3].forEach(function(p){
+    (Tablets.chapters || []).forEach(function(ch){
+      if(!ch.tutorial && (Tablets.paceOf ? Tablets.paceOf(ch) : (ch.pace || 1)) === p) out.push(ch);
+    });
+  });
+  return out;
+}
+function resultsNextOpenTablet(){
+  if(R.tabletDrill || typeof Tablets === "undefined" || !Tablets.held || !Tablets.held(R)) return null;
+  const list = resultsPlayableTablets();
+  for(let i = 0; i < list.length; i++){
+    const c = list[i];
+    if(c.id !== R.tabletChapter && Tablets.unlocked(c.id, SAVE) && !Tablets.recordOf(SAVE, c.id).held) return c;
+  }
+  return null;
+}
 function resultsNextTablets(){
   if(R.mode!=="tablets" || typeof Tablets==="undefined" || !Tablets.nextPlayable) return null;
   if(R.fromRoad) return null;
-  const ch = Tablets.nextPlayable(R.tabletChapter, SAVE);
+  const ch = Tablets.nextPlayable(R.tabletChapter, SAVE) || resultsNextOpenTablet();
   if(!ch) return null;
   return { name: ch.name, go: function(){
     startRun("tablets", R.diff.key, { tabletChapter: ch.id, fromRoad: !!ch.after });

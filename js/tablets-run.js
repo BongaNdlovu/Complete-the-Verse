@@ -16,6 +16,7 @@ function stopTabletsLoop(){
     R.tabletRaf = 0;
   }
   R.tabletRacing = false;
+  tabletsClearChoice();
 }
 /* Perf: the run's chrome keeps one identity for the whole page, so the frame
    loop holds its element refs instead of re-querying the document 60 times
@@ -986,6 +987,10 @@ function paintTabletsHud(){
   if(strkEl) strkEl.textContent = String(R.streak || 0);
   const favEl = $("tablets-favor");
   if(favEl) favEl.textContent = String(R.favor || 0);
+  const miniStreak = $("tablets-mini-streak");
+  if(miniStreak) miniStreak.textContent = String(R.streak || 0);
+  const miniFavor = $("tablets-mini-favor");
+  if(miniFavor) miniFavor.textContent = String(R.favor || 0);
   const bestEl = $("tablets-best");
   if(bestEl) bestEl.textContent = (rec.best || 0) + "%";
   paintTabletsProgressStats(pct, rec);
@@ -1177,7 +1182,10 @@ function tabletsBindTouchDrag(b, word){
       setTimeout(function(){ b._touchDragged = false; }, 400);
       const slot = $("tablets-slot");
       if(slot) slot.classList.remove("drag-over");
-      if(ev.type === "pointerup" && tabletsOverSlot(ev.clientX, ev.clientY)) tabletsPick(word);
+      if(ev.type === "pointerup" && tabletsOverSlot(ev.clientX, ev.clientY)){
+        R.tabletDragHit = true;
+        tabletsPick(word);
+      }
     }
     window.addEventListener("pointermove", move, { passive:false });
     window.addEventListener("pointerup", end);
@@ -1314,6 +1322,7 @@ function setTabletsPaused(on){
     ov.classList.toggle("on", R.paused);
   }
   if(R.paused){
+    paintTabletsPauseOpts();
     stopTabletsLoop();
   } else {
     stopTabletsLoop(); // FX2: resume restarts the loop, inside a resolve window too (one loop: stop first)
@@ -1432,6 +1441,7 @@ function tabletsCarve(){
     progress: Tablets.rules.progressOf(R.tabletClock, max),
     streak: R.streak || 0,
     typed: !!R.tabletTypedHit,
+    drag: !!R.tabletDragHit,
     grade: R.tabletGrade || null,
     golden: !!R.tabletGolden,
     paceMult: tabletsSpeed().mult
@@ -1458,7 +1468,7 @@ function tabletsMilestoneName(streak){
   return "Tithe";
 }
 /* The rules' charge ids, in the words on the power buttons. */
-const TABLET_POWER_NAMES = { winnow:"Winnow", illuminate:"Illuminate" };
+const TABLET_POWER_NAMES = { winnow:"Winnow", illuminate:"Illuminate", selah:"Selah" };
 function tabletsPowerName(id){
   return TABLET_POWER_NAMES[id] || id;
 }
@@ -1466,6 +1476,7 @@ function tabletsPowerName(id){
    "+1" pill, a count pop, sparks, and a beam from the engraved slot toward the
    card. Reduced motion skips all of it; the toast always speaks. */
 function tabletsRelicEl(id){
+  if(id === "selah") return $("tablets-selah");
   return $(id === "winnow" ? "tablets-winnow" : "tablets-illum");
 }
 function tabletsCelebrateRecharge(gained){
@@ -1493,22 +1504,78 @@ function tabletsCelebrateRecharge(gained){
 }
 /* D2: the streak gives the charges back, and the rules decide how. */
 function tabletsRecharge(carve){
-  const award = Tablets.rules.recharge({ winnow:R.powers.winnow || 0, illuminate:R.powers.illum || 0 }, R.streak, carve.milestone);
+  const award = Tablets.rules.recharge({ winnow:R.powers.winnow || 0, illuminate:R.powers.illum || 0, selah:R.powers.selah || 0 }, R.streak, carve.milestone);
   R.powers.winnow = award.charges.winnow;
   R.powers.illum = award.charges.illuminate;
+  if(typeof award.charges.selah === "number") R.powers.selah = award.charges.selah;
   if(!award.gained.length) return;
   paintTabletsPowers();
   tabletsCelebrateRecharge(award.gained);
   if(typeof toast === "function") toast("Restored · " + award.gained.map(tabletsPowerName).join(" · "));
 }
+function tabletsTallyCarve(bi, carve){
+  if(bi >= 0 && R.tabletMissedIdx.indexOf(bi) < 0 && R.tabletCleanIdx.indexOf(bi) < 0) R.tabletCleanIdx.push(bi);
+  if(!R.tabletTutorial && R.tabletGrades && typeof R.tabletGrades[carve.grade] === "number") R.tabletGrades[carve.grade]++;
+}
+function tabletsClearChoice(){
+  if(typeof R !== "undefined" && R){
+    clearTimeout(R.tabletChoiceTimer);
+    R.tabletChoice = null;
+  }
+  const el = $("tablets-choice");
+  if(el) el.hidden = true;
+}
+function tabletsLowestPower(){
+  let low = null;
+  ["winnow", "illum", "selah"].forEach(function(id){
+    const n = R.powers[id] || 0;
+    if(n < 3 && (low === null || n < (R.powers[low] || 0))) low = id;
+  });
+  return low;
+}
+function tabletsOfferMilestoneBlessing(milestone){
+  const el = $("tablets-choice"), a = $("tablets-choice-a"), b = $("tablets-choice-b");
+  if(!milestone || !el || !a || !b) return;
+  const censer = (R.tabletMiss || 0) > 0 && R.tabletMode !== "judgment";
+  a.textContent = "🏺 Manna Jar (+15s)";
+  b.textContent = censer ? "🕯️ Golden Censer (+1 Lamp)" : "✦ Restore Power";
+  R.tabletChoice = { a:"manna", b:censer ? "censer" : "restore" };
+  el.hidden = false;
+  clearTimeout(R.tabletChoiceTimer);
+  R.tabletChoiceTimer = setTimeout(tabletsClearChoice, 9000);
+}
+function tabletsPickMilestoneChoice(which){
+  const choice = R && R.tabletChoice;
+  if(!choice || R.ended || R.mode !== "tablets") return false;
+  const kind = which === "a" ? choice.a : choice.b;
+  if(kind === "manna") R.tabletBankSand = 15;
+  else if(kind === "censer"){
+    if((R.tabletMiss || 0) > 0) R.tabletMiss -= 1;
+  } else {
+    const low = tabletsLowestPower();
+    if(low) R.powers[low] = (R.powers[low] || 0) + 1;
+    else {
+      R.freeze = Math.min(100, (R.freeze || 0) + 35);
+      tabletsIgniteFreeze();
+    }
+  }
+  tabletsClearChoice();
+  paintTabletsHud();
+  paintTabletsClock();
+  paintTabletsPowers();
+  paintTabletsFreeze();
+  return true;
+}
 function tabletsResolveHit(){
   /* G4: the final carve and the streak before this hit are read before the run moves on. */
   const finalCarve = tabletsIsFinalCarve();
   const oldStreak = R.streak || 0;
+  const bi = tabletsBlankIndex(tabletsGapBlank());
   R.correct = (R.correct || 0) + 1;
   R.score = (R.score || 0) + 1;
   /* The carve reads the streak before this hit and returns the next one. */
   const carve = tabletsCarve();
+  tabletsTallyCarve(bi, carve);
   R.streak = carve.streak;
   tabletsGrantWard(R.streak);
   R.best = Math.max(R.best || 0, R.streak);
@@ -1546,6 +1613,7 @@ function tabletsResolveHit(){
   if(!R.tabletTutorial){
     tabletsRollBlessing();
     tabletsRecharge(carve);
+    tabletsOfferMilestoneBlessing(carve.milestone);
   }
 }
 /* The next word comes at once, as in the reference; the last word of a run or reading keeps a beat for the finish. */
@@ -1575,12 +1643,18 @@ function tabletsResolve(ok){
 /* F4: the missed-lines review. A Hold that missed lines reads them once more before the results: practice that
    pays no Favor and costs no lamp. The sand runs at the slowest pace, and a miss shows the true word. */
 const TABLET_REVIEW_TEACH_MS = 1500;
+function tabletsBlankIndex(blank){
+  return (tabletsChapter().blanks || []).indexOf(blank);
+}
 function tabletsNoteMissed(){
   if(!R || R.tabletTutorial || R.tabletReviewing) return;
   const blank = tabletsGapBlank();
   if(!blank) return;
   R.tabletMissed = R.tabletMissed || [];
   if(R.tabletMissed.indexOf(blank) < 0) R.tabletMissed.push(blank);
+  const bi = tabletsBlankIndex(blank);
+  R.tabletMissedIdx = R.tabletMissedIdx || [];
+  if(bi >= 0 && R.tabletMissedIdx.indexOf(bi) < 0) R.tabletMissedIdx.push(bi);
 }
 function tabletsStartReview(){
   const missed = R.tabletMissed || [];
@@ -1702,6 +1776,7 @@ function tabletsResetBlankAids(){
   R.tabletWinnow = [];
   R.tabletTyped = "";
   R.tabletTypedHit = false;
+  R.tabletDragHit = false;
   R.tabletGrade = null;
   R.tabletHintedIdx = -1;
   R.tabletHintUsed = false;
@@ -1715,7 +1790,7 @@ function tabletsChapterDone(){
   if(R.tabletTutorial){ finishTabletsTutorial(); return true; }
   if(R.tabletMode === "endless"){ tabletsNextReading(); return false; }
   if(R.tabletReviewing) tabletsFinishReview();
-  else if(tabletsStartReview()) return false;
+  else if(!R.tabletDrill && tabletsStartReview()) return false;
   if(typeof endRun === "function") endRun("complete");
   return true;
 }
@@ -1834,10 +1909,30 @@ const TABLET_GOLDEN = {
   psalm23:[3, 5, 10], proverbs3:[0, 2], matthew6:[3], psalm91:[1, 5, 11], corinthians13:[1, 4, 7],
   john1:[0, 4], isaiah40:[6, 7], romans8:[6, 7, 9]
 };
+function tabletsGoldenHash(s){
+  let h = 2166136261;
+  for(let i = 0; i < s.length; i++){
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function tabletsGoldenIndices(id, total){
+  if(TABLET_GOLDEN[id]) return TABLET_GOLDEN[id];
+  if(total < 3) return [];
+  const want = Math.min(3, Math.max(1, Math.round(total / 5)));
+  const out = [];
+  for(let b = 0; b < want; b++){
+    const lo = Math.floor(b * total / want);
+    const hi = Math.floor((b + 1) * total / want);
+    out.push(lo + tabletsGoldenHash(id + ":" + b) % (hi - lo));
+  }
+  return out;
+}
 function tabletsGoldenAt(idx){
-  if(!R || R.tabletTutorial || R.tabletReviewing) return false;
-  const list = TABLET_GOLDEN[R.tabletChapter || "psalm23"];
-  return !!list && list.indexOf(idx | 0) >= 0;
+  if(!R || R.tabletTutorial || R.tabletReviewing || R.tabletDrill) return false;
+  const blanks = tabletsChapter().blanks || [];
+  return tabletsGoldenIndices(R.tabletChapter || "psalm23", blanks.length).indexOf(idx | 0) >= 0;
 }
 /* P3: finishing a reading Holds the chapter; the same words come round again on shorter sand. */
 function tabletsNextReading(){
@@ -1858,6 +1953,7 @@ const TABLET_MODE_NOTES = {
 function tabletsPaintModeNote(){
   const el = $("tablets-hold-note");
   if(!el) return;
+  if(R.tabletDrill){ el.textContent = "Drill · Missed lines only · no chapter record"; return; }
   if(R.tabletReviewing){ el.textContent = "Review · the lines you missed · no lamp at stake"; return; }
   const mode = R.tabletTutorial ? "hold" : R.tabletMode;
   el.textContent = TABLET_MODE_NOTES[mode] || TABLET_MODE_NOTES.hold;
@@ -1870,6 +1966,11 @@ function startTabletsLoop(){
   R.tabletIdx = 0;
   R.gapIdx = 0;
   R.tabletSteps = tabletsBuildSteps(ch, 1);
+  if(R.tabletDrill){
+    const idxs = Tablets.missedBlanks ? Tablets.missedBlanks(SAVE, ch.id) : [];
+    if(idxs.length) R.tabletSteps = idxs.map(function(i){ return [ch.blanks[i]]; });
+    else R.tabletDrill = false;
+  }
   /* P7: the pace reads the step count, so it is set before the first sand. */
   R.tabletTotal = R.tabletSteps.length;
   R.tabletClock = tabletsStepSeconds();
@@ -1898,6 +1999,10 @@ function startTabletsLoop(){
   R.tabletWard = false;
   R.tabletQuickAnnounced = false;
   R.tabletMissed = [];
+  R.tabletMissedIdx = [];
+  R.tabletCleanIdx = [];
+  R.tabletGrades = { divine:0, sacred:0, carved:0, clutch:0 };
+  tabletsClearChoice();
   R.tabletReviewing = false;
   R.tabletReviewKept = 0;
   R.tabletReviewTotal = 0;
@@ -1915,7 +2020,7 @@ function startTabletsLoop(){
   if(stageEl && stageEl.style) stageEl.style.transform = "";
   tabletsResetBlankAids();
   R.tabletTotal = R.tabletSteps.length;
-  R.qTotal = ch.blanks.length;
+  R.qTotal = R.tabletDrill ? R.tabletSteps.length : ch.blanks.length;
   R.tabletRacing = true;
   R.paused = false;
   R.streak = 0;
@@ -1978,7 +2083,10 @@ function bindTabletsChrome(){
       slot.classList.remove("drag-over");
       let word = "";
       try{ word = e.dataTransfer.getData("text/plain") || ""; }catch(err){}
-      if(word) tabletsPick(word);
+      if(word){
+        R.tabletDragHit = true;
+        tabletsPick(word);
+      }
     });
   }
   tabletsBindOnce("tablets-quit", function(){
@@ -1996,6 +2104,10 @@ function bindTabletsChrome(){
   tabletsBindOnce("tablets-hint", tabletsHint);
   tabletsBindOnce("tablets-freeze", tabletsFreeze);
   tabletsBindOnce("tablets-theme", tabletsCycleStone);
+  tabletsBindOnce("tablets-pause-stone", tabletsCycleStone);
+  tabletsBindOnce("tablets-pause-cols", tabletsToggleCols);
+  tabletsBindOnce("tablets-choice-a", function(){ tabletsPickMilestoneChoice("a"); });
+  tabletsBindOnce("tablets-choice-b", function(){ tabletsPickMilestoneChoice("b"); });
   if(typeof window !== "undefined" && !window._tabletsKeys){
     window._tabletsKeys = true;
     window.addEventListener("keydown", tabletsOnKey);
@@ -2090,6 +2202,7 @@ function tabletsSpeakStart(){
 function startTabletsStage(){
   bindTabletsChrome();
   tabletsApplyStone((typeof SAVE !== "undefined" && SAVE.set && SAVE.set.tabletStone) || "sandstone");
+  tabletsApplyCols((typeof SAVE !== "undefined" && SAVE.set && SAVE.set.tabletCols) === 2 ? 2 : 3);
   const ch = tabletsChapter();
   const site = tabletsParentSite();
   if($("hud-round")) $("hud-round").textContent = ch.name;
@@ -2167,6 +2280,29 @@ function tabletsApplyStone(name){
   if(!el) return;
   TABLET_STONES.forEach(function(s){ el.classList.remove("stone-" + s); });
   if(name && name !== "sandstone") el.classList.add("stone-" + name);
+  paintTabletsPauseOpts();
+}
+function paintTabletsPauseOpts(){
+  const set = (typeof SAVE !== "undefined" && SAVE.set) || {};
+  const stone = set.tabletStone || "sandstone";
+  const stoneBtn = $("tablets-pause-stone");
+  if(stoneBtn) stoneBtn.textContent = "Stone · " + (TABLET_STONE_NAMES[stone] || stone);
+  const colsBtn = $("tablets-pause-cols");
+  if(colsBtn) colsBtn.textContent = "Tray · " + (set.tabletCols === 2 ? "2×3" : "3×2");
+}
+function tabletsApplyCols(cols){
+  const el = $("v-tablets");
+  if(el) el.classList.toggle("tablets-cols-2", cols === 2);
+  paintTabletsPauseOpts();
+}
+function tabletsToggleCols(){
+  const set = (typeof SAVE !== "undefined" && SAVE.set) || null;
+  const next = set && set.tabletCols === 2 ? 3 : 2;
+  if(set){
+    set.tabletCols = next;
+    if(typeof persist === "function") persist();
+  }
+  tabletsApplyCols(next);
 }
 function tabletsCycleStone(){
   const cur = (typeof SAVE !== "undefined" && SAVE.set && SAVE.set.tabletStone) || "sandstone";
@@ -2371,4 +2507,7 @@ if(typeof window !== "undefined"){
   window.tabletsHint = tabletsHint;
   window.tabletsGapBlank = tabletsGapBlank;
   window.tabletsGreyWords = tabletsGreyWords;
+window.tabletsToggleCols = tabletsToggleCols;
+window.tabletsPickMilestoneChoice = tabletsPickMilestoneChoice;
+window.tabletsGoldenAt = tabletsGoldenAt;
 }

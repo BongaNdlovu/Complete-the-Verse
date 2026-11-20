@@ -590,6 +590,53 @@ function renderMenu(){
 
 /* ------------------------- BRIEF ------------------------- */
 let briefMode = "trial";
+const tabletsLibFilter = { q:"", testament:"all", status:"all" };
+const TABLET_NT_BOOKS = /^(matthew|mark|luke|john|acts|romans|corinthians|galatians|ephesians|philippians|colossians|thessalonians|timothy|titus|philemon|hebrews|james|peter|jude|revelation)/i;
+function tabletsChapterTestament(ch){
+  if(!ch) return "ot";
+  if(ch.testament === "ot" || ch.testament === "nt") return ch.testament;
+  return TABLET_NT_BOOKS.test(ch.id || ch.name || ch.r || "") ? "nt" : "ot";
+}
+function tabletsHoldProgress(){
+  let held = 0, total = 0;
+  if(typeof Tablets === "undefined" || !Tablets.chapters) return { held: 0, total: 0 };
+  Tablets.chapters.forEach(function(ch){
+    if(ch.tutorial) return;
+    total++;
+    if(Tablets.recordOf(SAVE, ch.id).held) held++;
+  });
+  return { held: held, total: total };
+}
+function tabletsContinueTarget(){
+  if(typeof Tablets === "undefined" || !Tablets.chapters) return null;
+  const open = function(ch){
+    return !ch.tutorial && Tablets.unlocked(ch.id, SAVE) && !Tablets.recordOf(SAVE, ch.id).held;
+  };
+  for(let pace = 1; pace <= 3; pace++){
+    const hit = Tablets.chapters.filter(function(ch){
+      return open(ch) && (Tablets.paceOf ? Tablets.paceOf(ch) : (ch.pace || 1)) === pace;
+    })[0];
+    if(hit) return hit;
+  }
+  return null;
+}
+function tabletsChapterStatus(ch){
+  if(typeof Tablets === "undefined" || !Tablets.unlocked(ch.id, SAVE)) return "locked";
+  return Tablets.recordOf(SAVE, ch.id).held ? "held" : "open";
+}
+function tabletsChapterMatches(ch){
+  const q = tabletsLibFilter.q.trim().toLowerCase();
+  const plain = !q && tabletsLibFilter.testament === "all" && tabletsLibFilter.status === "all";
+  if(plain) return true;
+  if(!ch || ch.tutorial) return false;
+  if(q && (ch.name + " " + (ch.subtitle || "") + " " + (ch.r || "")).toLowerCase().indexOf(q) < 0) return false;
+  if(tabletsLibFilter.testament !== "all" && tabletsChapterTestament(ch) !== tabletsLibFilter.testament) return false;
+  return tabletsLibFilter.status === "all" || tabletsChapterStatus(ch) === tabletsLibFilter.status;
+}
+function tabletsMissedOf(ch){
+  if(!ch || ch.tutorial || typeof Tablets === "undefined" || typeof Tablets.missedCount !== "function" || !Tablets.unlocked(ch.id, SAVE)) return 0;
+  return Tablets.missedCount(SAVE, ch.id);
+}
 function tabletsBriefChapter(ch){
   const b = document.createElement("button");
   b.type = "button";
@@ -616,6 +663,8 @@ function tabletsBriefChapter(ch){
   /* P2/P3: the library keeps the Judgment mark and the Endless record. */
   if(!locked && rec.judgment) sub.textContent += " · Judgment kept";
   if(!locked && rec.endlessBest) sub.textContent += " · Endless best " + rec.endlessBest;
+  const missedN = tabletsMissedOf(ch);
+  if(missedN > 0) sub.textContent += " · " + missedN + " missed";
   b.appendChild(best);
   b.disabled = locked;
   return b;
@@ -661,16 +710,94 @@ function paintTabletsBriefModes(on){
   if(!on) return;
   modes.appendChild(tabletsBriefModes());
 }
-function paintTabletsBrief(on){
-  paintTabletsBriefModes(on);
+function tabletsLibChip(label, key, value, current){
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "tablets-lib-chip" + (value === current ? " on" : "");
+  b.dataset[key] = value;
+  b.setAttribute("aria-pressed", value === current ? "true" : "false");
+  b.textContent = label;
+  return b;
+}
+function tabletsLibTop(){
+  const top = document.createElement("div");
+  top.className = "tablets-lib-top";
+  const prog = tabletsHoldProgress();
+  const pill = document.createElement("span");
+  pill.className = "tablets-lib-pill";
+  pill.textContent = "Hold " + prog.held + " / " + prog.total;
+  top.appendChild(pill);
+  const target = tabletsContinueTarget();
+  if(target){
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "tablets-lib-continue";
+    go.dataset.tabletContinue = target.id;
+    go.textContent = "Continue · " + target.name;
+    top.appendChild(go);
+  }
+  return top;
+}
+function tabletsOnSearchInput(e, fallbackEl){
+  if(e && e._ctvSearch) return;
+  if(e) e._ctvSearch = true;
+  const el = (e && e.target && typeof e.target.value === "string") ? e.target : (fallbackEl || $("brief-tablets-search"));
+  if(!el) return;
+  tabletsLibFilter.q = el.value || "";
+  paintTabletsBriefList(true);
+}
+function tabletsLibSearch(){
+  const input = document.createElement("input");
+  input.id = "brief-tablets-search";
+  input.type = "search";
+  input.className = "tablets-lib-search";
+  input.placeholder = "Search chapter or verse";
+  input.value = tabletsLibFilter.q;
+  input.addEventListener("input", function(e){
+    tabletsOnSearchInput(e, input);
+  });
+  return input;
+}
+function tabletsLibFilters(){
+  const row = document.createElement("div");
+  row.className = "tablets-lib-filters";
+  [["All", "all"], ["OT", "ot"], ["NT", "nt"]].forEach(function(p){
+    row.appendChild(tabletsLibChip(p[0], "tabletTestament", p[1], tabletsLibFilter.testament));
+  });
+  [["All", "all"], ["Open", "open"], ["Held", "held"], ["Locked", "locked"]].forEach(function(p){
+    row.appendChild(tabletsLibChip(p[0], "tabletStatus", p[1], tabletsLibFilter.status));
+  });
+  return row;
+}
+function paintTabletsBriefBar(on){
+  const bar = $("brief-tablets-bar");
+  if(!bar) return;
+  bindTabletsBriefBar(bar);
+  bar.hidden = !on;
+  bar.innerHTML = "";
+  if(!on) return;
+  bar.appendChild(tabletsLibTop());
+  bar.appendChild(tabletsLibSearch());
+  bar.appendChild(tabletsLibFilters());
+}
+function tabletsDrillBtn(ch, n){
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "tablets-drill-btn";
+  b.dataset.tabletDrill = ch.id;
+  b.textContent = "Drill Missed (" + n + ")";
+  return b;
+}
+function paintTabletsBriefList(on){
   const host = $("brief-tablets-pick");
   if(!host) return;
   host.hidden = !on;
-  if(!on){ host.innerHTML = ""; return; }
   host.innerHTML = "";
+  if(!on) return;
   const prayer = [];
   const paces = [[], [], []];
   Tablets.chapters.forEach(function(ch){
+    if(!tabletsChapterMatches(ch)) return;
     if(ch.tutorial) prayer.push(ch);
     else paces[(Tablets.paceOf ? Tablets.paceOf(ch) : (ch.pace || 1)) - 1].push(ch);
   });
@@ -683,13 +810,33 @@ function paintTabletsBrief(on){
     lab.className = "tablets-ch-lab";
     lab.textContent = note || label;
     box.appendChild(lab);
-    list.forEach(function(ch){ box.appendChild(tabletsBriefChapter(ch)); });
+    list.forEach(function(ch){
+      box.appendChild(tabletsBriefChapter(ch));
+      const n = tabletsMissedOf(ch);
+      if(n > 0) box.appendChild(tabletsDrillBtn(ch, n));
+    });
     host.appendChild(box);
   }
   group("The prayer", prayer);
   group(names[0], paces[0]);
   group(names[1], paces[1], Tablets.paceGateOpen && Tablets.paceGateOpen(2, SAVE) ? names[1] : "Pace II · Hold 3 at Pace I to open");
   group(names[2], paces[2], Tablets.paceGateOpen && Tablets.paceGateOpen(3, SAVE) ? names[2] : "Pace III · Hold 3 at Pace II to open");
+  if(!host.children.length){
+    const none = document.createElement("p");
+    none.className = "tablets-ch-lab";
+    none.textContent = "No chapter matches";
+    host.appendChild(none);
+  }
+}
+function paintTabletsBrief(on){
+  if(!on){
+    tabletsLibFilter.q = "";
+    tabletsLibFilter.testament = "all";
+    tabletsLibFilter.status = "all";
+  }
+  paintTabletsBriefModes(on);
+  paintTabletsBriefBar(on);
+  paintTabletsBriefList(on);
 }
 function paintBriefModeChrome(mode){
   const hide = mode==="team" || mode==="tablets";
@@ -837,7 +984,46 @@ if(tabletsModesHost) tabletsModesHost.addEventListener("click", function(e){
   paintTabletsBrief(true);
   tabletsFocusModeBtn(modeBtn.dataset.tabletMode);
 });
+function tabletsTargetAttr(e, sel, key){
+  const t = e && e.target;
+  if(!t) return null;
+  const hit = typeof t.closest === "function" ? t.closest(sel) : null;
+  if(hit) return hit;
+  return (t.dataset && t.dataset[key]) ? t : null;
+}
+function tabletsBarClick(e){
+  const go = tabletsTargetAttr(e, "[data-tablet-continue]", "tabletContinue");
+  if(go){
+    Snd.unlock();
+    startRun("tablets", SAVE.set.diff, { tabletChapter: go.dataset.tabletContinue });
+    return;
+  }
+  const testBtn = tabletsTargetAttr(e, "[data-tablet-testament]", "tabletTestament");
+  const statBtn = testBtn ? null : tabletsTargetAttr(e, "[data-tablet-status]", "tabletStatus");
+  if(!testBtn && !statBtn) return;
+  if(testBtn) tabletsLibFilter.testament = testBtn.dataset.tabletTestament;
+  else tabletsLibFilter.status = statBtn.dataset.tabletStatus;
+  if(typeof Snd !== "undefined" && Snd.ui) Snd.ui();
+  paintTabletsBriefBar(true);
+  paintTabletsBriefList(true);
+}
+function bindTabletsBriefBar(bar){
+  if(!bar || bar._bound) return;
+  bar._bound = true;
+  bar.addEventListener("click", tabletsBarClick);
+  bar.addEventListener("input", function(e){
+    if(e && e.target && e.target.id && e.target.id !== "brief-tablets-search") return;
+    tabletsOnSearchInput(e, $("brief-tablets-search"));
+  });
+}
+bindTabletsBriefBar($("brief-tablets-bar"));
 if(tabletsPickHost) tabletsPickHost.addEventListener("click", function(e){
+  const drill = tabletsTargetAttr(e, "[data-tablet-drill]", "tabletDrill");
+  if(drill){
+    Snd.unlock();
+    startRun("tablets", SAVE.set.diff, { tabletChapter: drill.dataset.tabletDrill, tabletDrill: true });
+    return;
+  }
   const btn = e.target.closest("[data-chapter]");
   if(!btn || btn.disabled) return;
   Snd.unlock();

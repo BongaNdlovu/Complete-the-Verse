@@ -238,6 +238,7 @@
         <button type="button" class="btn team-pick-btn white" data-team="white">White starts</button>
         <button type="button" class="btn team-pick-btn blue" data-team="blue">Blue starts</button>
       </div>
+      <div id="brief-tablets-bar" hidden></div>
       <div id="brief-tablets-modes" hidden></div>
       <div id="brief-tablets-pick" hidden></div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
@@ -497,6 +498,7 @@
         </div>
         <span class="tablets-seals" id="tablets-lamps" aria-label="Lamps" data-lamps-left="3"></span>
         <span class="tablets-ward" id="tablets-ward" title="A ward keeps your next lamp lit" hidden>✦ Ward</span>
+        <div class="tablets-mini-hud" id="tablets-mini-hud" aria-label="Streak and Favor"><span class="tablets-mini-item"><b id="tablets-mini-streak">0</b><i>×</i></span><span class="tablets-mini-sep" aria-hidden="true">·</span><span class="tablets-mini-item"><b id="tablets-mini-favor">0</b><i>F</i></span></div>
         <div class="tablets-tier" id="tablets-tier">
           <span id="tablets-tier-name">DEVOTED</span>
           <span class="tablets-mult" id="tablets-mult">1.0×</span>
@@ -612,6 +614,7 @@
             <em id="tablets-blessing-text">Manna Jar Discovered (+15s)</em>
           </span>
         </div>
+        <div class="tablets-choice" id="tablets-choice" hidden><span class="tablets-choice-kicker">Milestone blessing</span><button type="button" class="tablets-choice-btn" id="tablets-choice-a" data-choice="a"></button><button type="button" class="tablets-choice-btn" id="tablets-choice-b" data-choice="b"></button></div>
       </div>
       <div class="tablets-tray">
           <div class="tablets-tray-lab"><span class="tablets-orn"></span><span id="tablets-tray-word">Choose the missing word</span><span class="tablets-orn"></span></div>
@@ -665,6 +668,7 @@
           <div class="kick">Paused</div>
           <div class="h-lg" style="margin-top:1vh">The chisel rests</div>
           <p class="tablets-pause-copy">The blank is still empty. Resume to keep the Hold.</p>
+          <div class="tablets-pause-opts"><button type="button" class="btn ghost" id="tablets-pause-stone">Stone · Sinai Sandstone</button><button type="button" class="btn ghost" id="tablets-pause-cols">Tray · 3×2</button></div>
           <div class="footer" style="justify-content:center;margin-top:2vh">
             <button type="button" class="btn" id="tablets-resume">Resume</button>
             <button type="button" class="btn ghost" id="tablets-pause-quit">Abandon</button>

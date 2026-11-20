@@ -158,6 +158,23 @@ const Tablets = (function(){
     const key = editionKey(id);
     return pack[key] || { best:0, held:false };
   }
+  function missedBlanks(save, id){
+    const ch = chapter(id);
+    const raw = recordOf(save, id).missed;
+    if(!ch || ch.id !== id || !Array.isArray(ch.blanks) || !Array.isArray(raw)) return [];
+    const seen = {};
+    const out = [];
+    raw.forEach(function(i){
+      if(typeof i === "number" && Number.isInteger(i) && i >= 0 && i < ch.blanks.length){
+        const v = i || 0;
+        if(!seen[v]){ seen[v] = true; out.push(v); }
+      }
+    });
+    return out.sort(function(a, b){ return a - b; });
+  }
+  function missedCount(save, id){
+    return missedBlanks(save, id).length;
+  }
   function clampLevel(n){
     n = n|0;
     if(n < 1) return 1;
@@ -306,6 +323,8 @@ const Tablets = (function(){
     unlocked: unlocked,
     unlockLabel: unlockLabel,
     recordOf: recordOf,
+    missedBlanks: missedBlanks,
+    missedCount: missedCount,
     editionKey: editionKey,
     paceOf: paceOf,
     heldCountAtPace: heldCountAtPace,
@@ -360,7 +379,7 @@ Tablets.rules = (function(){
   const RAMP_PER_BLANK = 0.014, RAMP_PER_STREAK = 0.011, RAMP_CAP = 0.3;
   const GOLDEN_PACE = 0.9, MIN_BLANK_S = 1.55;
   const PUSHBACK = 0.45, PUSHBACK_FLOOR = 0.12;
-  const CHARGE_MAX = 3, WINNOW_EVERY = 5, ILLUM_EVERY = 10;
+  const CHARGE_MAX = 3, WINNOW_EVERY = 5, ILLUM_EVERY = 10, SELAH_EVERY = 15;
   /* S1: the six speeds a player picks (the reference's speed tiers): base seconds per blank and the Favor multiplier. */
   const SPEEDS = [
     { id:"meditative", label:"0.5×", base:11.5, mult:0.75 },
@@ -410,17 +429,18 @@ Tablets.rules = (function(){
     /* O4: a power may name the grade it carves at. */
     const g = (input.grade ? gradeOf(input.grade) : null) || grade(input.progress);
     const reached = milestone(streak);
+    const skill = !!(input.typed || input.drag);
     const mult = combo * g.mult
       * (input.surge ? SURGE_MULT : 1)
       * (input.golden ? GOLDEN_MULT : 1)
       * (input.glory ? GLORY_MULT : 1)
       * (input.paceMult || 1);
-    const raw = BASE_POINTS * mult + (input.typed ? TYPED_BONUS : 0) + (reached ? reached.bonus : 0);
+    const raw = BASE_POINTS * mult + (skill ? TYPED_BONUS : 0) + (reached ? reached.bonus : 0);
     return {
       points: Math.round(raw / ROUND_TO) * ROUND_TO,
       streak: streak,
       grade: g.id,
-      fill: g.fill + (input.typed ? TYPED_FILL : 0),
+      fill: g.fill + (skill ? TYPED_FILL : 0),
       milestone: reached
     };
   }
@@ -456,6 +476,7 @@ Tablets.rules = (function(){
      Illuminate on every 10 and on a milestone — and never above the cap. */
   function recharge(charges, streak, reachedMilestone){
     const next = { winnow:charges.winnow || 0, illuminate:charges.illuminate || 0 };
+    if(typeof charges.selah === "number") next.selah = charges.selah;
     const gained = [];
     if(streak > 0 && streak % WINNOW_EVERY === 0 && next.winnow < CHARGE_MAX){
       next.winnow++;
@@ -465,6 +486,10 @@ Tablets.rules = (function(){
     if(illumUp && next.illuminate < CHARGE_MAX){
       next.illuminate++;
       gained.push("illuminate");
+    }
+    if(typeof next.selah === "number" && streak > 0 && streak % SELAH_EVERY === 0 && next.selah < CHARGE_MAX){
+      next.selah++;
+      gained.push("selah");
     }
     return { charges:next, gained:gained };
   }

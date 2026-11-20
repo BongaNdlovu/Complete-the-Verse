@@ -455,7 +455,7 @@ ok("walker walks onto tablet pins", !/if \(to && to\.kind === "tablets"\) \{\s*s
   });
   eq("19 golden blanks in all", total, 19);
   exec(sb, "startRun('tablets','watchman',{tabletChapter:'genesis1'})");
-  eq("a chapter the reference has no golden verse in has none", read(sb, "Tablets.chapter('genesis1').blanks.filter(function(b, i){ return tabletsGoldenAt(i); }).length"), 0);
+  eq("a chapter outside the curated list gets deterministic golden blanks", read(sb, "Tablets.chapter('genesis1').blanks.filter(function(b, i){ return tabletsGoldenAt(i); }).length"), 2);
   exec(sb, "startRun('tablets','watchman',{tabletChapter:'psalm23'}); R.tabletIdx = 3; R.correct = 0; R.streak = 0");
   ok("a golden blank runs on 0.9 of the sand", Math.abs(read(sb, "tabletsStepSeconds()") - S0 * 0.9) < 1e-9, read(sb, "tabletsStepSeconds()"));
 }
@@ -2314,6 +2314,106 @@ const toneCount = function(sb, dur){
   eq("paintTabletsCast repaints when tutorial flag changes", read(sb, "__placeWrites"), 1);
   exec(sb, "__placeWrites = 0; R.tabletChapter = 'psalm23'; R.tabletTutorial = false; paintTabletsCast()");
   eq("paintTabletsCast repaints when chapter changes", read(sb, "__placeWrites"), 1);
+}
+{
+  const sb = boot();
+  exec(sb, "window.__tree = function __tree(e){ return !e ? '' : (e.textContent || '') + ' ' + ((e.children || []).map(__tree).join(' ')); }; SAVE.set.tabletsTutorialDone = true; openBrief('tablets')");
+  eq("library bar is visible in tablets brief", read(sb, "!$('brief-tablets-bar').hidden"), true);
+  ok("library bar shows Hold progress pill", read(sb, "__tree($('brief-tablets-bar')).indexOf('Hold 0 /') >= 0"));
+  ok("library bar offers Continue Psalm 23", read(sb, "__tree($('brief-tablets-bar')).indexOf('Continue · Psalm 23') >= 0"));
+  exec(sb, "var __s = $('brief-tablets-search'); __s.value = 'psalm 23'; __s.dispatch('input', { target:__s })");
+  eq("search filter narrows to Psalm 23", read(sb, "__tree($('brief-tablets-pick')).indexOf('Psalm 23') >= 0 && __tree($('brief-tablets-pick')).indexOf('John 1') < 0"), true);
+  exec(sb, "var __s = $('brief-tablets-search'); __s.value = ''; __s.dispatch('input', { target:__s })");
+  exec(sb, "$('brief-tablets-bar').dispatch('click', { target:{ dataset:{ tabletTestament:'nt' } } })");
+  eq("NT testament filter hides Psalm 23 and keeps John 1", read(sb, "__tree($('brief-tablets-pick')).indexOf('John 1') >= 0 && __tree($('brief-tablets-pick')).indexOf('Psalm 23') < 0"), true);
+  exec(sb, "openBrief('trial'); openBrief('tablets')");
+  eq("reopening tablets brief resets filters to 4 sections", read(sb, "$('brief-tablets-pick').children.length"), 4);
+  exec(sb, "$('brief-tablets-bar').dispatch('click', { target:{ dataset:{ tabletContinue:'psalm23' } } })");
+  eq("Continue button starts Psalm 23 run", read(sb, "currentView === 'tablets' && R.tabletChapter === 'psalm23'"), true);
+}
+{
+  const sb = boot();
+  exec(sb, "startRun('tablets','watchman',{tabletChapter:'genesis2'})");
+  const g1 = read(sb, "Tablets.chapter('genesis2').blanks.map(function(_, i){ return tabletsGoldenAt(i) ? i : -1; }).filter(function(i){ return i >= 0; }).join(',')");
+  const g2 = read(sb, "Tablets.chapter('genesis2').blanks.map(function(_, i){ return tabletsGoldenAt(i) ? i : -1; }).filter(function(i){ return i >= 0; }).join(',')");
+  ok("deterministic golden indices on non-curated chapter", g1.length > 0 && g1 === g2);
+  exec(sb, "R.tabletDrill = true");
+  eq("drill mode disables golden blanks", read(sb, "tabletsGoldenAt(0) || tabletsGoldenAt(1) || tabletsGoldenAt(2)"), false);
+}
+{
+  const sb = boot();
+  exec(sb, "startRun('tablets','watchman')");
+  stubRandom(sb, 0.9);
+  exec(sb, "tabletsResolve(true); tabletsFinishResolve(true)");
+  eq("mini HUD streak updates on carve", read(sb, "$('tablets-mini-streak').textContent"), "1");
+  eq("mini HUD favor updates on carve", read(sb, "$('tablets-mini-favor').textContent"), String(read(sb, "R.favor")));
+  exec(sb, "setTabletsPaused(true)");
+  eq("pause stone button shows current stone", read(sb, "$('tablets-pause-stone').textContent"), "Stone · Sinai Sandstone");
+  eq("pause cols button shows 3x2 default", read(sb, "$('tablets-pause-cols').textContent"), "Tray · 3×2");
+  exec(sb, "$('tablets-pause-stone').dispatch('click')");
+  eq("pause stone button cycles stone to Horeb Basalt", read(sb, "$('tablets-pause-stone').textContent"), "Stone · Horeb Basalt");
+  exec(sb, "$('tablets-pause-cols').dispatch('click')");
+  eq("pause cols button toggles SAVE.set.tabletCols to 2", read(sb, "SAVE.set.tabletCols"), 2);
+  eq("pause cols button toggles class tablets-cols-2 on v-tablets", read(sb, "$('v-tablets').classList.contains('tablets-cols-2')"), true);
+  eq("pause cols button updates label to 2x3", read(sb, "$('tablets-pause-cols').textContent"), "Tray · 2×3");
+}
+{
+  const sb = boot();
+  const baseCarve = Tablets.rules.carve({ progress:0.1, streak:0, typed:false, drag:false, paceMult:1 });
+  const dragCarve = Tablets.rules.carve({ progress:0.1, streak:0, typed:false, drag:true, paceMult:1 });
+  eq("drag carve awards +50 skill bonus points", dragCarve.points - baseCarve.points, 50);
+  eq("drag carve awards +8 skill freeze fill", dragCarve.fill - baseCarve.fill, 8);
+  exec(sb, "startRun('tablets','watchman')");
+  stubRandom(sb, 0.9);
+  exec(sb, "$('tablets-slot').dispatch('drop', { preventDefault:function(){}, dataTransfer:{ getData:function(){ return 'want'; } } })");
+  eq("dropping correct word sets R.tabletDragHit and awards drag bonus", read(sb, "R.favor"), FAVOR({ progress:0, streak:0, typed:true }));
+  eq("dropping correct word adds +8 drag freeze fill (28 + 8 = 36)", read(sb, "R.freeze"), 36);
+}
+{
+  const sb = boot();
+  exec(sb, "window.__tree = function __tree(e){ return !e ? '' : (e.textContent || '') + ' ' + ((e.children || []).map(__tree).join(' ')); }; SAVE.set.tabletsTutorialDone = true; startRun('tablets','watchman',{tabletChapter:'psalm23'})");
+  stubRandom(sb, 0.9);
+  exec(sb, "tabletsResolve(false); tabletsFinishResolve(false)");
+  holdAll(sb);
+  eq("missed blank index 0 is persisted on chapter save", read(sb, "Tablets.missedBlanks(SAVE, 'psalm23').join(',')"), "0");
+  eq("missedCount reports 1 missed blank", read(sb, "Tablets.missedCount(SAVE, 'psalm23')"), 1);
+  exec(sb, "SAVE.tablets.psalm23.best = 70; SAVE.tablets.psalm23.held = false; SAVE.best.tablets = 70; openBrief('tablets')");
+  ok("brief shows 1 missed and Drill Missed (1) button", read(sb, "__tree($('brief-tablets-pick')).indexOf('1 missed') >= 0 && __tree($('brief-tablets-pick')).indexOf('Drill Missed (1)') >= 0"));
+  exec(sb, "$('brief-tablets-pick').dispatch('click', { target:{ dataset:{ tabletDrill:'psalm23' } } })");
+  eq("Drill Missed button starts a 1-blank drill run", read(sb, "R.tabletDrill && R.tabletTotal === 1 && R.qTotal === 1"), true);
+  exec(sb, "tabletsResolve(true); tabletsFinishResolve(true)");
+  eq("clean drill carve prunes missed blank from save", read(sb, "Tablets.missedCount(SAVE, 'psalm23')"), 0);
+  eq("drill run does not overwrite chapter best or held status", read(sb, "SAVE.tablets.psalm23.best + ':' + SAVE.tablets.psalm23.held + ':' + SAVE.best.tablets"), "70:false:70");
+  eq("drill completion kick text", read(sb, "$('res-kick').textContent"), "Missed lines drilled");
+}
+{
+  const sb = boot();
+  exec(sb, "SAVE.set.tabletMode = 'judgment'; startRun('tablets','watchman',{tabletChapter:'psalm23'})");
+  stubRandom(sb, 0.9);
+  holdAll(sb);
+  ok("results breakdown shows S+ rank on flawless Hold", read(sb, "$('res-breakdown').innerHTML.indexOf('S+') >= 0"));
+  ok("results breakdown shows carve grade breakdown", read(sb, "$('res-breakdown').innerHTML.indexOf('Fresh sand') >= 0 && $('res-breakdown').innerHTML.indexOf('Last grain') >= 0"));
+  ok("results breakdown shows Judgment mode badge", read(sb, "$('res-breakdown').innerHTML.indexOf('Judgment · 1 lamp') >= 0"));
+  ok("results stats include Rank stat", read(sb, "$('res-stats').innerHTML.indexOf('Rank') >= 0"));
+  exec(sb, "SAVE.set.tabletMode = 'hold'; SAVE.tablets.psalm23 = {best:100,held:true}; SAVE.tablets.psalm91 = {best:0,held:false}; SAVE.tablets.john1 = {best:100,held:true}; $('res-next').textContent = ''; var __plist = resultsPlayableTablets(); startRun('tablets','watchman',{tabletChapter:__plist[__plist.length - 1].id})");
+  holdAll(sb);
+  eq("holding last chapter falls back to first unlocked unheld chapter (Psalm 91)", read(sb, "$('res-next').textContent"), "Next · Psalm 91");
+}
+{
+  const sb = boot();
+  const rLegacy = Tablets.rules.recharge({ winnow:3, illuminate:0 }, 15, { streak:15 });
+  eq("legacy recharge without selah key omits selah", rLegacy.gained.join(","), "illuminate");
+  const rSelah = Tablets.rules.recharge({ winnow:3, illuminate:3, selah:1 }, 15, null);
+  eq("streak 15 recharges selah when selah is provided", rSelah.gained.join(",") + ":" + rSelah.charges.selah, "selah:2");
+  exec(sb, "startRun('tablets','watchman'); R.powers.selah = 1; R.streak = 9; R.tabletMiss = 1");
+  stubRandom(sb, 0.9);
+  exec(sb, "tabletsResolve(true)");
+  eq("milestone at streak 10 opens non-blocking choice bar", read(sb, "!$('tablets-choice').hidden"), true);
+  ok("choice B offers Golden Censer when a lamp is out", read(sb, "$('tablets-choice-b').textContent.indexOf('Golden Censer') >= 0"));
+  exec(sb, "tabletsPickMilestoneChoice('b')");
+  eq("picking Golden Censer restores 1 lost lamp and hides choice bar", read(sb, "R.tabletMiss + ':' + $('tablets-choice').hidden"), "0:true");
+  exec(sb, "tabletsFinishResolve(true); R.streak = 14; R.powers.selah = 1; tabletsResolve(true)");
+  eq("reaching streak 15 in live run recharges Selah to 2", read(sb, "R.powers.selah"), 2);
 }
 unstubRandom();
 if (fail) {

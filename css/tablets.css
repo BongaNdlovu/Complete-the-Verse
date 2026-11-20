@@ -999,3 +999,48 @@ body.reduced #v-tablets .tablets-slot.glow,body.motion-calm #v-tablets .tablets-
 /* P7: the last third quickens: The Mark and the zone burn a little hotter. */
 #v-tablets .tablets-stage.quick .tablets-mark-line{box-shadow:0 0 16px #ff6a3d,0 0 28px rgba(255,150,60,.85)}
 #v-tablets .tablets-stage.quick .tablets-zone{border-color:rgba(255,140,70,.5)}
+
+#brief-tablets-bar{display:block;width:min(640px,94vw);margin:2vh auto 0;padding:0 6px 0 2px}
+#brief-tablets-bar[hidden]{display:none}
+.tablets-lib-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 .7em}
+.tablets-lib-pill{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(225,183,99,.5);
+  background:rgba(27,17,7,.7);color:#ffe7b5;font-family:var(--ui);font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.tablets-lib-continue{flex:1 1 180px;min-height:44px;padding:.4em 1em;border-radius:10px;border:1px solid var(--gold-hot);
+  background:linear-gradient(180deg,rgba(92,61,22,.9),rgba(27,17,7,.96));color:#ffe7b5;font-family:var(--disp);font-size:.85rem;
+  letter-spacing:.08em;text-transform:uppercase;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tablets-lib-continue:hover{box-shadow:0 0 14px rgba(217,182,103,.34)}
+.tablets-lib-search{display:block;width:100%;box-sizing:border-box;min-height:44px;padding:0 14px;margin:0 0 .6em;border-radius:10px;
+  border:1px solid rgba(225,183,99,.5);background:rgba(10,6,3,.78);color:#ffe7b5;font-family:var(--body);font-size:.95rem}
+.tablets-lib-search:focus{outline:none;border-color:var(--gold-hot);box-shadow:0 0 12px rgba(217,182,103,.28)}
+.tablets-lib-filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 .8em}
+.tablets-lib-chip{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(225,183,99,.4);background:rgba(27,17,7,.6);
+  color:#c9b088;font-family:var(--ui);font-size:.66rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.tablets-lib-chip.on{border-color:var(--gold-hot);color:#ffe7b5;box-shadow:0 0 10px rgba(217,182,103,.28)}
+.tablets-drill-btn{display:block;width:100%;min-height:40px;margin:-4px 0 10px;padding:.3em 1em;border-radius:8px;border:1px dashed rgba(225,183,99,.55);
+  background:rgba(27,17,7,.55);color:#e9c987;font-family:var(--ui);font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;text-align:left}
+.tablets-drill-btn:hover{border-color:var(--gold-hot);color:#ffe7b5}
+.tablets-mini-hud{display:none}
+@media (max-width:640px){
+  #v-tablets .tablets-mini-hud{display:inline-flex;align-items:center;flex:0 0 auto;gap:6px;padding:3px 10px;border-radius:999px;
+    border:1px solid rgba(225,183,99,.4);background:rgba(27,17,7,.6);font-family:var(--disp);font-size:.8rem;color:#ffe7b5}
+  #v-tablets .tablets-mini-item{display:inline-flex;align-items:baseline;gap:2px}
+  #v-tablets .tablets-mini-item b{font-weight:700}
+  #v-tablets .tablets-mini-item i{font-style:normal;font-size:.6rem;letter-spacing:.1em;color:var(--gold-hot)}
+  #v-tablets .tablets-mini-sep{color:rgba(217,182,103,.5)}
+}
+#tablets-pause .tablets-pause-opts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+#tablets-pause .tablets-pause-opts .btn{flex:1 1 150px;min-height:44px}
+.tablets-choice{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;box-sizing:border-box;max-width:100%;padding:6px 10px;
+  border:2px solid var(--gold-hot);border-radius:12px;background:radial-gradient(circle at 50% 30%,#463016,#1f1307);pointer-events:auto;
+  animation:tabletsLaneRise .3s ease both}
+.tablets-choice[hidden]{display:none}
+.tablets-choice-kicker{font-family:var(--ui);font-size:.55rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-hot)}
+.tablets-choice-btn{pointer-events:auto;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid rgba(225,183,99,.72);
+  background:linear-gradient(180deg,rgba(92,61,22,.9),rgba(27,17,7,.96));color:#ffe7b5;font-family:var(--disp);font-size:.74rem;
+  font-weight:700;letter-spacing:.04em;white-space:nowrap;cursor:pointer}
+.tablets-choice-btn:hover{border-color:var(--gold-hot);box-shadow:0 0 12px rgba(217,182,103,.34)}
+body.reduced .tablets-choice,body.motion-calm .tablets-choice{animation:none;transition:none}
+#v-tablets .tablets-tray-tools{padding-top:10px;border-top:1px solid rgba(217,182,103,.16)}
+@media (max-width:640px){
+  #v-tablets.tablets-cols-2 .tablets-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
