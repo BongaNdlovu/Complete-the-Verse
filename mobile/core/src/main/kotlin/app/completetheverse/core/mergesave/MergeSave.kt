@@ -21,7 +21,85 @@ object MergeSave {
     fun merge(local: SaveBlob?, remote: SaveBlob?): SaveBlob {
         val loc = local ?: JsonObject(emptyMap())
         val rem = remote ?: JsonObject(emptyMap())
-        if (isJsFalsy(rem["pilgrim"]) && isJsFalsy(rem["best"]) && isJsFalsy(rem["srs"])) {
+        if (isEmptySave(rem)) {
+            return migrateBlitzUnits(Save.clone(loc))
+        }
+        val hasEditions = loc["editions"] is JsonObject ||
+            rem["editions"] is JsonObject ||
+            Save.translation(loc) != Save.translation(rem)
+        if (!hasEditions) {
+            return mergeFlat(loc, rem)
+        }
+        val mergedSet = mergeSet(obj(rem["set"]), obj(loc["set"]))
+        val active = (mergedSet["translation"] as? JsonPrimitive)?.contentOrNull
+            ?.let { if (it == "nkjv") "nkjv" else "kjv" } ?: "kjv"
+
+        val kjvMerged = mergeEditionBucket(editionBucket(loc, "kjv"), editionBucket(rem, "kjv"))
+        val nkjvMerged = mergeEditionBucket(editionBucket(loc, "nkjv"), editionBucket(rem, "nkjv"))
+
+        val out = Save.clone(loc).toMutableMap()
+        out["v"] = JsonPrimitive(max(orDefault(loc["v"], 3), orDefault(rem["v"], 3)))
+        out["set"] = mergedSet
+        out["editions"] = buildJsonObject {
+            put("kjv", kjvMerged)
+            put("nkjv", nkjvMerged)
+        }
+        return migrateBlitzUnits(Save.applyEditionBlob(JsonObject(out), active))
+    }
+
+    private fun isEmptySave(rem: SaveBlob): Boolean =
+        isJsFalsy(rem["pilgrim"]) &&
+            isJsFalsy(rem["best"]) &&
+            isJsFalsy(rem["srs"]) &&
+            isJsFalsy(rem["editions"])
+
+    private fun editionBucket(src: SaveBlob, key: String): JsonObject {
+        val cur = if (Save.translation(src) == "nkjv") "nkjv" else "kjv"
+        val editions = src["editions"] as? JsonObject
+        val parked = editions?.get(key) as? JsonObject
+        if (cur == key) {
+            if (src.isEmpty()) return parked ?: JsonObject(emptyMap())
+            return Save.extractEditionSnapshot(src, parked)
+        }
+        return parked ?: JsonObject(emptyMap())
+    }
+
+    private fun mergeEditionBucket(a: JsonObject, b: JsonObject): JsonObject {
+        val aEmpty = a.isEmpty()
+        val bEmpty = b.isEmpty()
+        if (aEmpty && bEmpty) return Save.freshEdition()
+        val merged = when {
+            aEmpty -> migrateBlitzUnits(Save.clone(b))
+            bEmpty -> migrateBlitzUnits(Save.clone(a))
+            else -> mergeFlat(a, b)
+        }.toMutableMap()
+        merged.remove("editions")
+        merged.remove("set")
+        merged.remove("v")
+        val aFlags = obj(a["flags"])
+        val bFlags = obj(b["flags"])
+        merged["flags"] = buildJsonObject {
+            for (k in Save.editionFlags) {
+                put(k, isJsTruthy(aFlags[k]) || isJsTruthy(bFlags[k]))
+            }
+        }
+        return JsonObject(merged)
+    }
+
+    private fun mergeSet(remSet: JsonObject, locSet: JsonObject): JsonObject {
+        val merged = assign(remSet, locSet).toMutableMap()
+        if (!isJsTruthy(locSet["translationChosen"]) && isJsTruthy(remSet["translationChosen"])) {
+            remSet["translation"]?.let { merged["translation"] = it }
+            merged["translationChosen"] = JsonPrimitive(true)
+        }
+        if (isJsTruthy(locSet["introPlayed"]) || isJsTruthy(remSet["introPlayed"])) {
+            merged["introPlayed"] = JsonPrimitive(true)
+        }
+        return JsonObject(merged)
+    }
+
+    private fun mergeFlat(loc: SaveBlob, rem: SaveBlob): SaveBlob {
+        if (isEmptySave(rem)) {
             return migrateBlitzUnits(Save.clone(loc))
         }
         val out = Save.clone(loc).toMutableMap()
@@ -39,7 +117,25 @@ object MergeSave {
         out["artifacts"] = mergeArtifacts(obj(loc["artifacts"]), obj(rem["artifacts"]))
         out["tablets"] = mergeTablets(obj(loc["tablets"]), obj(rem["tablets"]))
         out["daily"] = mergeDaily(loc, rem)
-        out["set"] = assign(obj(rem["set"]), obj(loc["set"]))
+        if (loc["dailyByEdition"] != null || rem["dailyByEdition"] != null) {
+            out["dailyByEdition"] = mergeDailyByEdition(loc, rem)
+        }
+        if (loc["habit"] != null || rem["habit"] != null) {
+            out["habit"] = mergeHabit(obj(loc["habit"]), obj(rem["habit"]))
+        }
+        if (loc["dailyStreak"] != null || rem["dailyStreak"] != null) {
+            out["dailyStreak"] = mergeDailyStreak(obj(loc["dailyStreak"]), obj(rem["dailyStreak"]))
+        }
+        if (loc["journal"] != null || rem["journal"] != null) {
+            val lj = loc["journal"] as? JsonArray
+            val rj = rem["journal"] as? JsonArray
+            out["journal"] = when {
+                lj != null && lj.isNotEmpty() -> lj
+                rj != null -> JsonArray(rj.take(40))
+                else -> JsonArray(emptyList())
+            }
+        }
+        out["set"] = mergeSet(obj(rem["set"]), obj(loc["set"]))
         out["ghosts"] = Ghosts.merge(obj(loc["ghosts"]), obj(rem["ghosts"]))
         val localBoard = loc["board"]
         out["board"] = if (localBoard is JsonArray && localBoard.isNotEmpty()) {
@@ -183,26 +279,76 @@ object MergeSave {
         return JsonObject(out)
     }
 
-    fun mergeDaily(local: SaveBlob, remote: SaveBlob): JsonObject {
-        val ld = obj(local["daily"])
-        val rd = obj(remote["daily"])
-        val ldDate = ld["date"]?.jsonPrimitive?.contentOrNull
-        val rdDate = rd["date"]?.jsonPrimitive?.contentOrNull
-        if (!ldDate.isNullOrEmpty() && !rdDate.isNullOrEmpty() && ldDate == rdDate) {
+    fun mergeDaily(local: SaveBlob, remote: SaveBlob): JsonObject =
+        mergeDailyEntry(obj(local["daily"]), obj(remote["daily"]))
+
+    private fun mergeDailyEntry(ld: JsonObject, rd: JsonObject): JsonObject {
+        val ldDate = ld["date"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val rdDate = rd["date"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        if (ldDate.isNotEmpty() && rdDate.isNotEmpty() && ldDate == rdDate) {
             return buildJsonObject {
                 put("date", ldDate)
                 put("score", maxNum(ld["score"], rd["score"]))
             }
         }
-        if (!ldDate.isNullOrEmpty()) {
+        if (rdDate.isNotEmpty() && (ldDate.isEmpty() || rdDate > ldDate)) {
             return buildJsonObject {
-                put("date", ldDate)
-                put("score", jsonNumber(jsNumber(ld["score"])))
+                put("date", rdDate)
+                put("score", jsonNumber(jsNumber(rd["score"])))
             }
         }
         return buildJsonObject {
-            put("date", rdDate ?: "")
-            put("score", jsonNumber(jsNumber(rd["score"])))
+            put("date", ldDate)
+            put("score", jsonNumber(jsNumber(ld["score"])))
+        }
+    }
+
+    private fun mergeDailyByEdition(local: SaveBlob, remote: SaveBlob): JsonObject {
+        val lde = obj(local["dailyByEdition"])
+        val rde = obj(remote["dailyByEdition"])
+        return buildJsonObject {
+            put("kjv", mergeDailyEntry(obj(lde["kjv"]), obj(rde["kjv"])))
+            put("nkjv", mergeDailyEntry(obj(lde["nkjv"]), obj(rde["nkjv"])))
+        }
+    }
+
+    private fun mergeHabit(lh: JsonObject, rh: JsonObject): JsonObject {
+        val lDate = lh["lastDate"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val rDate = rh["lastDate"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val useRemote = rDate.isNotEmpty() && (lDate.isEmpty() || rDate > lDate)
+        val sameDate = lDate.isNotEmpty() && lDate == rDate
+        val count = when {
+            sameDate -> maxNum(lh["count"], rh["count"])
+            useRemote -> jsonNumber(jsNumber(rh["count"]))
+            else -> jsonNumber(jsNumber(lh["count"]))
+        }
+        val lastDate = if (useRemote) rDate else lDate
+        val lastDay = maxNum(lh["lastDay"], rh["lastDay"])
+        val history = assign(obj(rh["history"]), obj(lh["history"]))
+        return buildJsonObject {
+            put("count", count)
+            put("lastDate", lastDate)
+            put("lastDay", lastDay)
+            put("best", maxNum(lh["best"], rh["best"]))
+            put("history", history)
+        }
+    }
+
+    private fun mergeDailyStreak(ls: JsonObject, rs: JsonObject): JsonObject {
+        val lDate = ls["lastDate"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val rDate = rs["lastDate"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val useRemote = rDate.isNotEmpty() && (lDate.isEmpty() || rDate > lDate)
+        val sameDate = lDate.isNotEmpty() && lDate == rDate
+        val count = when {
+            sameDate -> maxNum(ls["count"], rs["count"])
+            useRemote -> jsonNumber(jsNumber(rs["count"]))
+            else -> jsonNumber(jsNumber(ls["count"]))
+        }
+        return buildJsonObject {
+            put("count", count)
+            put("lastDate", if (useRemote) rDate else lDate)
+            put("best", maxNum(ls["best"], rs["best"]))
+            put("celebrated", maxNum(ls["celebrated"], rs["celebrated"]))
         }
     }
 
@@ -211,7 +357,22 @@ object MergeSave {
         val rb = obj(remote["best"])
         val best = assign(rb, lb).toMutableMap()
         for (k in best.keys.toList()) {
-            best[k] = maxNum(lb[k], rb[k])
+            val lv = lb[k]
+            val rv = rb[k]
+            if (lv is JsonObject || rv is JsonObject) {
+                best[k] = buildJsonObject {
+                    val lo = obj(lv)
+                    val ro = obj(rv)
+                    val subKeys = linkedSetOf<String>()
+                    subKeys.addAll(lo.keys)
+                    subKeys.addAll(ro.keys)
+                    for (sk in subKeys) {
+                        put(sk, maxNum(lo[sk], ro[sk]))
+                    }
+                }
+            } else {
+                best[k] = maxNum(lv, rv)
+            }
         }
         out["best"] = JsonObject(best)
         val ll = obj(local["life"])

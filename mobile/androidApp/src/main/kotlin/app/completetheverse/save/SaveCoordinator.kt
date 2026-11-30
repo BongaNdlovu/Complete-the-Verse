@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
  */
 class SaveCoordinator(
     private val repo: DataStoreSaveRepository,
+    private val onLocalPersist: ((SaveBlob) -> Unit)? = null,
 ) {
     private val mutex = Mutex()
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -53,7 +54,10 @@ class SaveCoordinator(
 
     fun persistAsync(candidate: SaveBlob? = null) {
         if (candidate != null) memory = candidate
-        ioScope.launch { persistLocked(candidate = candidate, extra = null) }
+        ioScope.launch {
+            val committed = persistLocked(candidate = candidate, extra = null)
+            onLocalPersist?.invoke(committed)
+        }
     }
 
     private suspend fun persistLocked(candidate: SaveBlob?, extra: SaveBlob?): SaveBlob =

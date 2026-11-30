@@ -199,12 +199,18 @@ class SupabaseCloudClient(
         val remote = pull.row
         val payload = remote?.get("payload") as? JsonObject
         if (payload == null || payload.isEmpty()) {
-            pushSave(localSave)
+            val push = pushSave(localSave)
+            if (!push.ok) {
+                return SyncResult(ok = false, reason = push.reason ?: "push-failed", save = localSave, merged = false)
+            }
             return SyncResult(ok = true, save = localSave, merged = false)
         }
         lastRevision = remote["revision"]?.jsonPrimitive?.longOrNull ?: lastRevision
         val merged = Cloud.mergeSave(localSave, payload)
-        pushSave(merged)
+        val push = pushSave(merged)
+        if (!push.ok) {
+            return SyncResult(ok = false, reason = push.reason ?: "push-failed", save = merged, merged = true)
+        }
         return SyncResult(ok = true, save = merged, merged = true)
     }
 
@@ -359,12 +365,15 @@ class SupabaseCloudClient(
         // Cold-start App Links race importSession against session restore from storage.
         awaitInitialization()
         val params = urlParams(url)
-        val token = params["token"] ?: params["token_hash"] ?: params["otp"]
+        val tokenHash = params["token_hash"]
+        val token = params["token"] ?: params["otp"]
         val email = params["email"] ?: saveRepository.pendingEmail()
-        val otpType = if (params["type"].equals("magiclink", ignoreCase = true)) {
-            OtpType.Email.MAGIC_LINK
-        } else {
-            OtpType.Email.EMAIL
+        val otpType = when (params["type"]?.lowercase()) {
+            "magiclink" -> OtpType.Email.MAGIC_LINK
+            "signup" -> OtpType.Email.SIGNUP
+            "recovery" -> OtpType.Email.RECOVERY
+            "invite" -> OtpType.Email.INVITE
+            else -> OtpType.Email.EMAIL
         }
         return try {
             withTimeout(10_000) {
@@ -382,6 +391,11 @@ class SupabaseCloudClient(
                     )
                     // importSession keeps user=null; currentUserOrNull() would look signed-out.
                     supabase.auth.retrieveUserForCurrentSession(updateSession = true)
+                } else if (!tokenHash.isNullOrBlank()) {
+                    supabase.auth.verifyEmailOtp(
+                        type = otpType,
+                        tokenHash = tokenHash.trim(),
+                    )
                 } else if (!token.isNullOrBlank() && !email.isNullOrBlank()) {
                     supabase.auth.verifyEmailOtp(
                         type = otpType,
@@ -402,7 +416,7 @@ class SupabaseCloudClient(
             val msg = (e.message ?: "").lowercase()
             when {
                 "expired" in msg -> AuthResult(ok = false, reason = "otp-expired")
-                token != null -> AuthResult(ok = false, reason = "invalid-token")
+                !tokenHash.isNullOrBlank() || !token.isNullOrBlank() -> AuthResult(ok = false, reason = "invalid-token")
                 else -> AuthResult(ok = false, reason = "no-session")
             }
         }
@@ -417,12 +431,18 @@ class SupabaseCloudClient(
             for (pair in chunk.split('&')) {
                 val eq = pair.indexOf('=')
                 if (eq <= 0) continue
-                val k = pair.substring(0, eq)
-                val v = pair.substring(eq + 1)
-                out[k] = java.net.URLDecoder.decode(v, "UTF-8")
+                val k = decodeUrlPart(pair.substring(0, eq))
+                val v = decodeUrlPart(pair.substring(eq + 1))
+                out[k] = v
             }
         }
         return out
+    }
+
+    private fun decodeUrlPart(raw: String): String = try {
+        java.net.URLDecoder.decode(raw, "UTF-8")
+    } catch (_: IllegalArgumentException) {
+        raw
     }
 
     suspend fun submitBlitz(payload: JsonObject): AuthResult {

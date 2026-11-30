@@ -22,9 +22,12 @@ import app.completetheverse.core.pilgrimage.Site
 import app.completetheverse.core.pilgrimage.Sites
 import app.completetheverse.core.records.BlitzBoardRow
 import app.completetheverse.core.save.Save
+import app.completetheverse.core.save.SaveBlob
 import app.completetheverse.core.tablets.Tablets
 import app.completetheverse.core.tablets.TabletsBank
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
@@ -33,8 +36,13 @@ import kotlin.coroutines.cancellation.CancellationException
 
 class AppSaveViewModel(app: Application) : AndroidViewModel(app) {
     val saveRepository = DataStoreSaveRepository(app)
-    val saves = SaveCoordinator(saveRepository)
+    val saves = SaveCoordinator(saveRepository, onLocalPersist = { scheduleCloudPush(it) })
     val cloud = SupabaseCloudClient(app, saveRepository)
+
+    private var versesLoadJob: Job? = null
+    private var tabletsLoadJob: Job? = null
+    private var cloudPushJob: Job? = null
+    private var loadedTranslation: String? = null
 
     var verses by mutableStateOf<List<Verse>>(emptyList())
         private set
@@ -81,6 +89,7 @@ class AppSaveViewModel(app: Application) : AndroidViewModel(app) {
             withContext(Dispatchers.Main) {
                 pendingEmail = pending
                 saveGeneration++
+                reloadBanks()
             }
             try {
                 cloud.awaitInitialization()
@@ -95,10 +104,12 @@ class AppSaveViewModel(app: Application) : AndroidViewModel(app) {
                     val synced = cloud.syncOnBoot(local)
                     saves.persistMerged(synced.save)
                     if (synced.ok) cloud.flushBlitzBest(saves.snapshot())
+                    val activeTranslation = Save.translation(saves.snapshot())
                     withContext(Dispatchers.Main) {
                         signedIn = cloud.isSignedIn()
                         signedInEmail = cloud.currentEmail()
                         saveGeneration++
+                        if (activeTranslation != loadedTranslation) reloadBanks()
                     }
                 }
             } catch (e: CancellationException) {
@@ -107,7 +118,29 @@ class AppSaveViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.Main) { authReady = true }
             }
         }
-        reloadBanks()
+    }
+
+    private fun scheduleCloudPush(@Suppress("UNUSED_PARAMETER") saved: SaveBlob) {
+        cloudPushJob?.cancel()
+        cloudPushJob = viewModelScope.launch(Dispatchers.IO) {
+            delay(1_500L)
+            if (!cloud.isSignedIn()) return@launch
+            try {
+                val res = cloud.pushSave(saves.snapshot())
+                if (!res.ok && res.reason == "stale-revision") {
+                    val synced = cloud.syncOnBoot(saves.snapshot())
+                    saves.persistMerged(synced.save)
+                    val activeTranslation = Save.translation(saves.snapshot())
+                    withContext(Dispatchers.Main) {
+                        saveGeneration++
+                        if (activeTranslation != loadedTranslation) reloadBanks()
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun bankPaths(translation: String): Triple<String, String, String> {
@@ -118,18 +151,31 @@ class AppSaveViewModel(app: Application) : AndroidViewModel(app) {
     fun reloadBanks() {
         val app = getApplication<Application>()
         val translation = Save.translation(saves.snapshot())
+        loadedTranslation = translation
         val (versePath, tabletPath, sitesPath) = bankPaths(translation)
-        viewModelScope.launch(Dispatchers.IO) {
+        versesLoadJob?.cancel()
+        versesLoadJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 val bank = app.assets.open(versePath).bufferedReader().use {
                     Bank.parse(it.readText())
                 }
-                val road = try {
+                val baseRoad = try {
                     app.assets.open(sitesPath).bufferedReader().use {
                         Sites.parse(it.readText())
                     }
                 } catch (_: Exception) {
                     null
+                }
+                val road = if (baseRoad != null && translation == "nkjv") {
+                    try {
+                        app.assets.open("content/nkjv/sites-quotes.json").bufferedReader().use {
+                            Sites.applyQuotes(baseRoad, it.readText())
+                        }
+                    } catch (_: Exception) {
+                        baseRoad
+                    }
+                } else {
+                    baseRoad
                 }
                 withContext(Dispatchers.Main) {
                     verses = bank.verses
@@ -143,6 +189,8 @@ class AppSaveViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     versesReady = true
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 withContext(Dispatchers.Main) {
                     verses = emptyList()
@@ -154,7 +202,8 @@ class AppSaveViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
-        viewModelScope.launch(Dispatchers.IO) {
+        tabletsLoadJob?.cancel()
+        tabletsLoadJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 val bank = app.assets.open(tabletPath).bufferedReader().use {
                     Tablets.parse(it.readText())
@@ -164,6 +213,8 @@ class AppSaveViewModel(app: Application) : AndroidViewModel(app) {
                     tabletsError = if (bank.chapters.isEmpty()) "The tablet hall is empty." else null
                     tabletsReady = true
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 withContext(Dispatchers.Main) {
                     tablets = null
@@ -213,6 +264,7 @@ class AppSaveViewModel(app: Application) : AndroidViewModel(app) {
                     signedIn = cloud.isSignedIn()
                     signedInEmail = cloud.currentEmail()
                     saveGeneration++
+                    if (Save.translation(saves.snapshot()) != loadedTranslation) reloadBanks()
                 }
                 authStatus = Cloud.authNotice(if (res.ok) "verified" else res.reason)
             } catch (e: CancellationException) {
@@ -227,6 +279,8 @@ class AppSaveViewModel(app: Application) : AndroidViewModel(app) {
 
     fun signOut() {
         if (authBusy) return
+        cloudPushJob?.cancel()
+        cloudPushJob = null
         viewModelScope.launch {
             authBusy = true
             try {
@@ -270,6 +324,7 @@ class AppSaveViewModel(app: Application) : AndroidViewModel(app) {
                     signedIn = cloud.isSignedIn()
                     signedInEmail = cloud.currentEmail()
                     saveGeneration++
+                    if (Save.translation(saves.snapshot()) != loadedTranslation) reloadBanks()
                 }
                 authStatus = Cloud.authNotice(if (res.ok) "verified" else res.reason)
             } catch (e: CancellationException) {

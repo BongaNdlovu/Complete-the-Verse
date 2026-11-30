@@ -261,10 +261,13 @@ class TabletsViewModel : ViewModel() {
     fun confirmLeave(bank: TabletsBank?, saves: SaveCoordinator) {
         val s = session ?: return
         val wasTutorial = s.tutorial
+        resolveJob?.cancel()
+        resolveJob = null
+        sessionGeneration++
         s.abandon()
         save = s.save
+        session = null
         if (wasTutorial) {
-            session = null
             uiPhase = TabletsUiPhase.Library
             if (bank != null) groups = Tablets.library(bank, save)
         } else {
@@ -276,7 +279,7 @@ class TabletsViewModel : ViewModel() {
     }
 
     fun backToLibrary(bank: TabletsBank?) {
-        session = null
+        cancelJobs()
         result = null
         uiPhase = TabletsUiPhase.Library
         if (bank != null) groups = Tablets.library(bank, save)
