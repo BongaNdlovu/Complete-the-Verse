@@ -175,6 +175,7 @@ var Pilgrimage = (function () {
       started: (progress && progress.started) || 0,
       usedIds: ((progress && progress.usedIds) || []).slice()
     };
+    if (progress && typeof progress.pass === "number") next.pass = progress.pass;
     var old = (progress && progress.sites) || {};
     Object.keys(old).forEach(function (k) {
       next.sites[k] = {
@@ -238,6 +239,7 @@ var Pilgrimage = (function () {
       started: (progress && progress.started) || 0,
       usedIds: ((progress && progress.usedIds) || []).slice()
     };
+    if (progress && typeof progress.pass === "number") next.pass = progress.pass;
     var old = (progress && progress.sites) || {};
     Object.keys(old).forEach(function (k) {
       next.sites[k] = {

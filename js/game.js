@@ -33,6 +33,13 @@ function dueToday(){ return SRS.dueCount(VERSES, cardFor, today()); }
 /* ------------------------- ROAD VERSE LEDGER -------------------------
    A journey verse is spent when it is actually served, not when the run
    opens — quitting a site you never answered must not burn its draw. */
+function refundUnspentSiteVerses(){
+  if(!(R.mode==="pilgrimage" || R.mode==="pilgrim-recall" || R.mode==="relay")) return;
+  if(R.attempts !== 0 || !R.siteCommitted || !SAVE.pilgrim || !Array.isArray(SAVE.pilgrim.usedIds)) return;
+  const unspent = R.siteCommitted;
+  SAVE.pilgrim.usedIds = SAVE.pilgrim.usedIds.filter(function(id){ return !unspent[id]; });
+  R.siteCommitted = {};
+}
 function commitSiteVerse(v){
   if(!v || !v.id) return;
   if(!(R.mode==="pilgrimage" || R.mode==="pilgrim-recall" || R.mode==="relay")) return;
@@ -207,9 +214,12 @@ function applyLeaveOverlays(plan){
   }
   if(plan.hideQuote && typeof hideSiteQuote==="function") hideSiteQuote();
   if(plan.clearPlayClasses){
-    document.body.classList.remove("setpiece-active","overdrive","od-open","wiping",
+    document.body.classList.remove("setpiece-active","overdrive","od-open","ember-ride","wiping",
       "mode-typed","speed-round","reveal-freeze","pressure-3","pressure-5","pressure-7",
-      "blitz-edge","blitz-edge-2","blitz-edge-3","retreat","mode-beat","beat-cinema","mode-tablets");
+      "blitz-edge","blitz-edge-2","blitz-edge-3","retreat","mode-beat","beat-cinema",
+      "beat-fx-wind","beat-fx-breath","beat-fx-run","mode-tablets","onboarding");
+    const tg = $("tutorial-guide");
+    if(tg) tg.hidden = true;
     R._blitzPr = 0;
     if(typeof hideUrPrologue === "function") hideUrPrologue();
   }
@@ -631,7 +641,7 @@ function assignStartRun(mode, D, runToken, isPilgrim, siteId, siteIndex, siteDra
     siteCommitted:{},
     powers:startPowers, usedPower:false, qUsedPower:false, powersSpent:0,
     fast:0, sdCount:0, tiersSeen:new Set(), booksRun:new Set(),
-    running:false, tEnd:0, tTotal:0, qStart:0, q:null, paused:false, locked:false, selected:null,
+    running:false, tEnd:0, tTotal:0, qStart:0, q:null, paused:false, locked:false, selected:null, pendingSelah:0,
     actNoLoss:true, gotUnshaken:false, dailyIdx:0, daily:null, endlessBase:12000,
     startedAt:Date.now(), pausedMs:0, pauseStartedAt:0, lastTickSec:-1, lastHeart:0, pressureStage:-1,
     setpiece:null, setpieceDone:new Set(), oneLifeCalled:false, overdriveGift:false,
@@ -693,6 +703,16 @@ function waitForRunPacks(mode, diffKey, options){
 function startRunBlocked(mode, diffKey, options){
   return refuseUnsignedRun() || waitForRunPacks(mode, diffKey, options) || routeRoadTabletStop(mode, diffKey, options);
 }
+function clearStartRunChrome(mode){
+  document.body.classList.toggle("mode-beat", mode==="beat");
+  document.body.classList.toggle("mode-tablets", mode==="tablets");
+  document.body.classList.toggle("mode-team", mode==="team");
+  document.body.classList.toggle("team-white", mode==="team" && R.teamSide==="white");
+  document.body.classList.toggle("team-blue", mode==="team" && R.teamSide==="blue");
+  document.body.classList.remove("setpiece-active","overdrive","ember-ride","onboarding","beat-fx-wind","beat-fx-breath","beat-fx-run","momentum-1","momentum-2","momentum-3","momentum-4","blitz-edge","blitz-edge-2","blitz-edge-3");
+  const tgStart = $("tutorial-guide");
+  if(tgStart) tgStart.hidden = true;
+}
 function startRun(mode, diffKey, options){
   if(startRunBlocked(mode, diffKey, options)) return;
   const D = resolveDiff(diffKey);
@@ -705,20 +725,14 @@ function startRun(mode, diffKey, options){
     if(!drawn) return;
     siteId = drawn.siteId; siteIndex = drawn.siteIndex; siteDraw = drawn.siteDraw;
   }
-  let relay = null;
-  if(mode==="relay") relay = startRunRelayQueue();
+  const relay = mode==="relay" ? startRunRelayQueue() : null;
   const powerStart = startRunPowers(mode, isPilgrim);
   const blitzMs = (typeof Polish!=="undefined" && Polish.BLITZ_START_MS) || 60000;
   assignStartRun(mode, D, runToken, isPilgrim, siteId, siteIndex, siteDraw, relay,
     powerStart.startPowers, powerStart.reservedIlluminate, blitzMs, options);
   if(isPilgrim && siteId === "ur" && typeof markFunnel === "function") markFunnel("ur");
   if(R.friendRoom) startFriendRacePolling(R.friendRoom);
-  document.body.classList.toggle("mode-beat", mode==="beat");
-  document.body.classList.toggle("mode-tablets", mode==="tablets");
-  document.body.classList.toggle("mode-team", mode==="team");
-  document.body.classList.toggle("team-white", mode==="team" && R.teamSide==="white");
-  document.body.classList.toggle("team-blue", mode==="team" && R.teamSide==="blue");
-  document.body.classList.remove("setpiece-active","overdrive","momentum-1","momentum-2","momentum-3","momentum-4","blitz-edge","blitz-edge-2","blitz-edge-3");
+  clearStartRunChrome(mode);
   R._blitzPr = 0;
   if(mode==="daily"){
     const day = todayKey();
@@ -919,7 +933,7 @@ function startFriendRacePolling(roomCode){
         await Cloud.upsertLiveRaceState(roomCode, {
           score: R.score || 0,
           timeline: { version: 1, samples: R.ghostSamples || [] },
-          display_name: (SAVE.profile && SAVE.profile.name) || "Friend",
+          display_name: (SAVE.set && SAVE.set.playerName) || (SAVE.profile && SAVE.profile.name) || "Friend",
           question_index: R.qTotal || 0,
           accuracy: R.attempts ? Math.round(R.correct / R.attempts * 100) : 100
         });
@@ -1029,12 +1043,13 @@ function updateChips(){
 function updateActTrack(){
   const el=$("act-track");if(!el||!R.mode)return;
   if(R.mode==="trial"){
-    el.innerHTML=ACTS.map((a,i)=>{
+    const acts = trialActs();
+    el.innerHTML=acts.map((a,i)=>{
       const done=i<R.actIdx,current=i===R.actIdx;
       const pct=done?100:current&&a.q!==Infinity?Math.min(100,R.qInAct/a.q*100):0;
       return '<div class="act-step'+(done?" done":"")+(current?" current":"")+'"><i style="width:'+pct+'%"></i><span>'+a.n+'</span></div>';
     }).join("");
-    el.setAttribute("aria-label","Act "+(R.actIdx+1)+" of 5");
+    el.setAttribute("aria-label","Act "+(R.actIdx+1)+" of "+acts.length);
   }else if(R.mode==="daily"){
     el.innerHTML=[4,8,12,16,20].map((mark,i)=>{
       const prev=i*4,pct=Math.max(0,Math.min(100,(R.dailyIdx-prev)/4*100));
@@ -1143,7 +1158,7 @@ function illuminateBlocked(){
   if(R.currentMechanic === "duel") return !!(R.duel && R.duel.illuminated);
   if(R.currentMechanic === "truefalse") return !!(R.tf && R.tf.illuminated);
   if(R.typed) return R.hintLevel >= 3;
-  return false;
+  return answerButtons().some(function(b){ return b.classList.contains("illum-cue"); });
 }
 
 function renderPowers(){
@@ -1230,7 +1245,7 @@ function illuminateMarkChoice(){
   const target = (R.currentMechanic === "fade" && typeof fullVerseText === "function")
     ? fullVerseText(R.q) : R.q.a;
   const right = answerButtons().find(function(b){ return b.dataset.val === target; });
-  if(!right) return false;
+  if(!right || right.classList.contains("illum-cue")) return false;
   spendIlluminate();
   right.classList.add("right","illum-cue");
   toast("Illuminate — the true answer is marked");
@@ -1242,7 +1257,12 @@ function useIlluminate(){
     toast("Illuminate becomes available after the memory phase");
     return false;
   }
-  if(illuminateMechanic()){ spendIlluminate(); return false; }
+  if(R.currentMechanic === "cloze" || R.currentMechanic === "duel" || R.currentMechanic === "truefalse" ||
+     (R.currentMechanic === "fade" && R.fadePhase === "reconstruct")){
+    if(illuminateMechanic()){ spendIlluminate(); return false; }
+    toast("Already illuminated");
+    return false;
+  }
   if(R.typed){
     if(R.hintLevel >= 3){ toast("Nothing further to illuminate"); return false; }
     spendIlluminate();
@@ -1272,8 +1292,18 @@ function useOilPower(kind){
 }
 
 function applySelahPower(){
-  R.powers.selah--; R.usedPower=true; R.qUsedPower=true; R.powersSpent++; R.tEnd += 5000; R.tTotal += 5000;
-  R.pendingSelah = (R.pendingSelah||0) + 5000;
+  if(R.mode === "blitz"){
+    if(!R.blitzEnd){ toast("Selah cannot be used right now"); return false; }
+    R.powers.selah--; R.usedPower=true; R.qUsedPower=true; R.powersSpent++;
+    R.blitzEnd += 5000; R.tEnd = R.blitzEnd; R.tTotal += 5000;
+  } else {
+    R.powers.selah--; R.usedPower=true; R.qUsedPower=true; R.powersSpent++;
+    if(R.running){
+      R.tEnd += 5000; R.tTotal += 5000;
+    } else {
+      R.pendingSelah = (R.pendingSelah||0) + 5000;
+    }
+  }
   Snd.power();
   if(Snd.selah) Snd.selah(5000);
   doFlash("gold"); toast("Selah — five seconds granted");
@@ -1707,6 +1737,7 @@ function togglePause(){
   else {
     const d = performance.now()-pauseStamp;
     R.tEnd += d;
+    if(R.qStart) R.qStart += d;
     if(R.blitzEnd) R.blitzEnd += d;
     setPaused(false);
   }
@@ -1717,6 +1748,7 @@ function abandonRun(){
   if(!R.attempts){
     setPaused(false);
     refundUnusedIlluminate();
+    refundUnspentSiteVerses();
     persist();
     invalidateRun();
     clearSequence();
@@ -1724,7 +1756,9 @@ function abandonRun(){
     R.setpiece = null;
     pendingSeals = [];
     $("setpiece-card").classList.remove("on");
-    document.body.classList.remove("setpiece-active","overdrive","pressure-3","pressure-5","pressure-7","retreat","mode-team","team-white","team-blue");
+    document.body.classList.remove("setpiece-active","overdrive","ember-ride","pressure-3","pressure-5","pressure-7","retreat","mode-team","team-white","team-blue","mode-beat","beat-cinema","beat-fx-wind","beat-fx-breath","beat-fx-run","mode-tablets","onboarding");
+    const tg = $("tutorial-guide");
+    if(tg) tg.hidden = true;
     Snd.ui();
     // Backing out of a site before answering anything drops you on the
     // map you came from, not in the main hall.
@@ -1830,7 +1864,8 @@ function quitPlay(){
 
 function shareDailyResult(total){
   const tag = (typeof translationTag === "function") ? translationTag() : "KJV";
-  const text = "Complete the Verse — Daily Trial "+todayKey()+"\nScore: "+fmt(total)+
+  const day = (R && R.dailyKey) || todayKey();
+  const text = "Complete the Verse — Daily Trial "+day+"\nScore: "+fmt(total)+
     "\nKept "+R.correct+"/"+R.attempts+" · "+MODES.daily.name+" · "+tag;
   if(navigator.share){
     navigator.share({title:"Complete the Verse", text:text}).catch(()=>{});
@@ -1854,6 +1889,14 @@ function handleOverdriveKeys(e, k){
   if(k==="b" || k==="escape"){ e.preventDefault(); resolveOverdrive("bank"); return true; }
   return true;
 }
+function hasOpenModalOverlay(){
+  const modalIds = ["v-edition", "character-pick", "reveal-stage", "tutorial", "tip-modal"];
+  for(let i = 0; i < modalIds.length; i++){
+    const m = $(modalIds[i]);
+    if(m && m.classList && m.classList.contains("on")) return true;
+  }
+  return false;
+}
 function handleOverlayKeydown(e, k){
   const stEl = $("state-panel");
   if(stEl && stEl.classList.contains("on")) return handleStatePanelKeys(e, k, stEl);
@@ -1875,7 +1918,16 @@ function handleOverlayKeydown(e, k){
     }
     return true;
   }
-  return false;
+  return hasOpenModalOverlay();
+}
+
+function isInteractiveFocus(e){
+  const el = (e && e.target && e.target !== window && e.target !== document && e.target !== document.body)
+    ? e.target : (typeof document !== "undefined" ? document.activeElement : null);
+  if(!el || el === document.body || el === document.documentElement) return false;
+  if(el.closest && el.closest("button, a[href], [role='button'], [tabindex]:not([tabindex='-1'])")) return true;
+  const tag = el.tagName ? String(el.tagName).toLowerCase() : "";
+  return tag === "button" || tag === "a" || tag === "summary";
 }
 
 function handleEscapeNav(){
@@ -1912,6 +1964,7 @@ function handlePausedKeys(e, k){
 function handleResultsKeys(e, k){
   if(currentView !== "results") return false;
   if(k === "enter" || k === " "){
+    if(isInteractiveFocus(e)) return false;
     e.preventDefault();
     if(R.mode === "tablets" && typeof tabletsRetryRun === "function") tabletsRetryRun();
     else startRun(R.mode, R.diff.key);
@@ -1957,6 +2010,7 @@ function handleNavKeydown(e, k){
     return true;
   }
   if(currentView==="menu" && (k==="enter"||k===" ")){
+    if(isInteractiveFocus(e)) return false;
     e.preventDefault(); Snd.unlock();
     const first = MENU_ORDER.filter(x=>MODES[x] && !MODES[x].hidden && !MODES[x].incoming)[0] || "pilgrimage";
     if(MODES[first].atlas) go("atlas"); else openBrief(first);
@@ -1970,7 +2024,11 @@ function handleNavKeydown(e, k){
 
 function handlePlayTypedKeys(e, k){
   if(!(R.typed && !R.locked)) return false;
-  if(k==="enter"){ e.preventDefault(); confirmTyped(); return true; }
+  if(k==="enter"){
+    const target = e && e.target;
+    if(target && target.closest && target.closest("#asm-wrap .asm-tile, #asm-wrap .asm-slot")) return false;
+    e.preventDefault(); confirmTyped(); return true;
+  }
   if(k==="backspace"){
     e.preventDefault();
     if(R.assemble && typeof Assemble!=="undefined"){
@@ -2158,6 +2216,29 @@ function bindBootButtons(){
   if(odRide) odRide.addEventListener("click", ()=>{ Snd.ui(); resolveOverdrive("ride"); });
   if(odBank) odBank.addEventListener("click", ()=>{ Snd.ui(); resolveOverdrive("bank"); });
 }
+function refreshAfterCloudSync(targetEd, merged){
+  const canSwap = typeof Edition !== "undefined" && Edition.activateEdition && !(R && R.running && !R.ended);
+  if(canSwap) Edition.activateEdition(targetEd);
+  else if(typeof Edition !== "undefined" && Edition.updateDomLabels) Edition.updateDomLabels();
+  if(SAVE && SAVE.set && SAVE.set.translationChosen && typeof hideEditionGate === "function") hideEditionGate();
+  if(typeof Atlas !== "undefined" && Atlas.setProgress) Atlas.setProgress(SAVE.pilgrim);
+  updatePlayerCard();
+  updateCloudChip();
+  if(currentView === "menu" && typeof renderMenu === "function") renderMenu();
+  else if(currentView === "settings" && typeof renderSettings === "function") renderSettings();
+  if(merged) toast("Progress merged from the cloud");
+}
+function applySyncedCloudSave(nextSave, merged){
+  SAVE = nextSave;
+  persist();
+  const targetEd = (SAVE && SAVE.set && SAVE.set.translation === "nkjv") ? "nkjv" : "kjv";
+  const finish = function(){ refreshAfterCloudSync(targetEd, merged); };
+  if(targetEd === "nkjv" && typeof Edition !== "undefined" && Edition.ensureNkjvData){
+    Edition.ensureNkjvData(finish);
+  } else {
+    finish();
+  }
+}
 function onAuthSignedIn(ev, hasUser){
   if(!ev || !hasUser) return;
   const atDoor = currentView==="signin" || currentView==="boot";
@@ -2169,11 +2250,7 @@ function onAuthSignedIn(ev, hasUser){
   }
   Cloud.syncOnBoot(SAVE).then(function(res){
     if(res && res.ok && res.save){
-      SAVE = res.save; persist();
-      Atlas.setProgress(SAVE.pilgrim);
-      updatePlayerCard();
-      updateCloudChip();
-      if(res.merged) toast("Progress merged from the cloud");
+      applySyncedCloudSave(res.save, res.merged);
     }
     if(typeof Cloud.retryPendingDaily === "function") Cloud.retryPendingDaily();
   });
@@ -2219,9 +2296,7 @@ function bindCloudBoot(){
       if((currentView==="signin" || currentView==="boot") && typeof enterCoffeePath==="function") enterCoffeePath();
       return Cloud.syncOnBoot(SAVE).then(function(sync){
         if(sync && sync.ok && sync.save){
-          SAVE = sync.save; persist();
-          Atlas.setProgress(SAVE.pilgrim);
-          updatePlayerCard();
+          applySyncedCloudSave(sync.save, sync.merged);
         }
         updateCloudChip();
         if(typeof Cloud.retryPendingDaily === "function") Cloud.retryPendingDaily();

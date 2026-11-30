@@ -65,29 +65,30 @@ function paintClockBar(frac){
   fill.style.transform = "scaleX(" + val + ")";
 }
 
+function formatClockSec(sec){
+  const s = Math.max(0, sec | 0);
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+}
 function armTimer(dur){
   if(typeof R !== "undefined" && R){
     R.tTotal = dur; R.tEnd = 0; R.qStart = 0;
     R.running = false; R.paused = false; R.lastTickSec = -1; R.lastHeart = 0; R.lastHeartSec = -1;
   }
   if(typeof Snd!=="undefined" && Snd.stopPressure) Snd.stopPressure();
-  const sec = Math.ceil(dur/1000);
-  const clockEl = $("clock");
-  if(clockEl) clockEl.textContent = "00:" + String(sec).padStart(2,"0");
-  const warnEl = $("warn-1");
+  const sec = Math.ceil(dur/1000), clockEl = $("clock"), warnEl = $("warn-1"), ringEl = $("ring");
+  if(clockEl) clockEl.textContent = formatClockSec(sec);
   if(warnEl) warnEl.textContent = sec + (sec===1 ? " second remaining" : " seconds remaining");
-  const ringEl = $("ring");
   if(ringEl) ringEl.classList.remove("crit");
   paintClockBar(1);
 }
-
 function startTimer(dur){
   if(typeof R === "undefined" || !R) return;
   const extra = R.pendingSelah||0;
   R.pendingSelah = 0;
   R.tTotal = dur + extra; R.tEnd = performance.now()+dur+extra; R.qStart = performance.now();
   R.running = true; R.paused = false; R.lastTickSec = -1; R.lastHeart = 0; R.lastHeartSec = -1;
-  if(typeof document !== "undefined" && document.hidden){
+  const pauseEl = typeof $ === "function" ? $("pause") : null;
+  if((typeof document !== "undefined" && document.hidden) || (pauseEl && pauseEl.classList && pauseEl.classList.contains("on"))){
     if(typeof pauseStamp !== "undefined") pauseStamp = performance.now();
     if(typeof setPaused === "function") setPaused(true);
   }
@@ -116,17 +117,14 @@ function tickCountdownSfx(sec, left){
   if(sec===4 || sec===5) Snd.tick(true);
   else if(sec>=6 && sec<=10) Snd.tick(false);
 }
-
 function tickHeartbeat(sec, left, now){
   if(typeof R === "undefined" || !R || !R.running || R.locked || R.paused || R.mode==="blitz") return;
   if(sec>=1 && sec<=3 && left>0 && sec!==R.lastHeartSec){
-    R.lastHeartSec = sec;
-    R.lastHeart = now;
+    R.lastHeartSec = sec; R.lastHeart = now;
     if(typeof Snd!=="undefined" && Snd.heart) Snd.heart();
     if(typeof doFlash === "function") doFlash("heart");
   }
 }
-
 function tickTimer(now){
   if(typeof R === "undefined" || !R || !R.running || R.paused) return;
   if(R.mode==="blitz" && R.blitzEnd && paintBlitzTimer(now)) return;
@@ -137,7 +135,7 @@ function tickTimer(now){
   if(sec !== R.lastTickSec){
     R.lastTickSec = sec;
     const clockEl = $("clock");
-    if(clockEl) clockEl.textContent = "00:" + String(sec).padStart(2,"0");
+    if(clockEl) clockEl.textContent = formatClockSec(sec);
     const ringEl = $("ring");
     if(ringEl) ringEl.classList.toggle("crit", sec<=5);
     const w1 = $("warn-1");
@@ -160,6 +158,7 @@ function stopTimer(){
 
 if (typeof window !== "undefined") {
   window.paintClockBar = paintClockBar;
+  window.formatClockSec = formatClockSec;
   window.armTimer = armTimer;
   window.startTimer = startTimer;
   window.tickTimer = tickTimer;
@@ -176,7 +175,7 @@ if (typeof window !== "undefined") {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    paintClockBar, armTimer, startTimer, tickTimer, stopTimer,
+    paintClockBar, formatClockSec, armTimer, startTimer, tickTimer, stopTimer,
     paintBlitzTimer, tickCountdownSfx, tickHeartbeat,
     pacedClockMs, usesWallClock, answerHoldMs, pickClockMs, playClockMs,
     WALL_PICK_MS, WALL_TYPED_MS, WALL_FADE_MS

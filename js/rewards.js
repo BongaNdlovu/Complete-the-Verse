@@ -70,25 +70,37 @@ var QuickRewards = (function(){
 
   function pick(mode, seed){
     var n = Math.abs(Number(seed) || 0);
-    /* One chain contract always keeps the chase visible. Reaching 12 is an
-       occasional hard variant, not the default every run. */
-    var chain = (n % 4 === 3) ? "streak12" : "streak7";
-    var precisionPool = typedMode(mode) ? ["wordsmith2", "wordsmith3"] : ["swift5", "swift8"];
-    var disciplinePool = mode === "blitz"
-      ? ["wideCounsel"]
-      : ["cleanPage", "noCrutch", "wideCounsel"];
-    var precision = precisionPool[n % precisionPool.length];
     /* The extra Illuminate is a rare mastery contract, offered only on
        modes long enough to prove a 12-chain. It replaces the third slot,
        so the player must choose whether to chase the hardest prize. */
     var longEnough = mode === "practice" || mode === "recall" ||
       mode === "trial" || mode === "endless" || mode === "daily";
+    var canStreak12 = longEnough || mode === "blitz" || mode === "relay";
+    /* One chain contract always keeps the chase visible. Reaching 12 is an
+       occasional hard variant, only on modes long enough to reach it. */
+    var chain = (canStreak12 && n % 4 === 3) ? "streak12" : "streak7";
+    var singleStage = mode === "tablets" || mode === "beat";
+    var precisionPool = singleStage ? [] : (typedMode(mode) ? ["wordsmith2", "wordsmith3"] : ["swift5", "swift8"]);
+    var disciplinePool = mode === "blitz"
+      ? ["wideCounsel"]
+      : singleStage
+        ? ["cleanPage", "noCrutch"]
+        : ["cleanPage", "noCrutch", "wideCounsel"];
+    var precision = precisionPool.length ? precisionPool[n % precisionPool.length] : null;
     var discipline = (longEnough && n % 4 === 3)
       ? "illumAscendant"
       : disciplinePool[Math.floor(n / 2) % disciplinePool.length];
-    return [copy(chain), copy(precision), copy(discipline)].filter(Boolean);
+    return [copy(chain), precision ? copy(precision) : null, copy(discipline)].filter(Boolean);
   }
 
+  function cleanValue(run){
+    if(run.mode === "tablets"){
+      return ((Number(run.tabletMiss) || 0) > 0 || (run.tabletMissed && run.tabletMissed.length > 0)) ? 0 : 1;
+    }
+    if(run.missed && run.missed.length) return 0;
+    if(typeof run.attempts === "number" && typeof run.correct === "number" && run.attempts > run.correct) return 0;
+    return 1;
+  }
   function value(goal, run){
     if(!goal || !run) return 0;
     if(goal.type === "streak") return Number(run.best) || 0;
@@ -96,7 +108,7 @@ var QuickRewards = (function(){
     if(goal.type === "exact") return Number(run.typedExact) || 0;
     if(goal.type === "books") return booksValue(run);
     if(goal.type === "illum") return Number(run.best) >= 8 && !run.usedPower ? 1 : 0;
-    if(goal.type === "clean") return run.missed && run.missed.length ? 0 : 1;
+    if(goal.type === "clean") return cleanValue(run);
     if(goal.type === "noPower") return run.usedPower ? 0 : 1;
     return 0;
   }

@@ -355,6 +355,12 @@ function teamWinner(){
   if(w.ms !== b.ms) return w.ms < b.ms ? "white" : "blue";
   return "draw";
 }
+function hasTfClaimBank(){
+  return typeof TF_CLAIMS !== "undefined" && TF_CLAIMS.length > 0;
+}
+function currentSpiralPass(){
+  return (typeof Pilgrimage !== "undefined" && Pilgrimage.spiralPass) ? Pilgrimage.spiralPass(SAVE.pilgrim) : 1;
+}
 function applyPilgrimageTypedMode(){
   const vi = R.siteIdx - 1;
   R.lastBeat = false;
@@ -364,12 +370,15 @@ function applyPilgrimageTypedMode(){
   const typedN = Math.min(2, n);
   const arcKey = R.siteId ? (Pilgrimage.site(R.siteId)||{}).arc : null;
   const mixed = arcKey ? Pilgrimage.mixedTypedSlot(vi, n, arcKey) : false;
-  const pass = (typeof Pilgrimage !== "undefined" && Pilgrimage.spiralPass) ? Pilgrimage.spiralPass(SAVE.pilgrim) : 1;
+  const pass = currentSpiralPass();
   const isLastBeat = (n > 0 && vi === n - 1);
   R.lastBeat = isLastBeat;
   if(pass >= 3) R.typed = true;
   else if(pass === 2) R.typed = isLastBeat || vi === 3 || vi === 4;
-  else R.typed = (n > 0 && vi >= (n - typedN)) || mixed || isLastBeat;
+  else {
+    R.typed = (n > 0 && vi >= (n - typedN)) || mixed || isLastBeat;
+    if(vi === 5 || (vi === 6 && hasTfClaimBank())) R.typed = false;
+  }
   R.speed = Pilgrimage.speedSlot(vi, n) && !R.typed;
 }
 
@@ -705,7 +714,11 @@ function nextQuestion(){
   if(R.setpiece && R.setpiece.finishing) SetPieces.cleanup();
   if(applyRunPhase(runPhase())) return;
   const v = drawNextQuestionVerse();
-  R.q = v; R.usedRefs.add(refKey(v)); commitSiteVerse(v);
+  const willBeTf = (R.mode === "pilgrimage" || R.mode === "relay") &&
+    !R.setpiece &&
+    selectPilgrimageMechanic(verseMechanicIndex(), v) === "truefalse";
+  R.q = v;
+  if(!willBeTf){ R.usedRefs.add(refKey(v)); commitSiteVerse(v); }
   if(!R.setpiece) R.qInAct++; R.qTotal++;
   R.tiersSeen.add(v.t);
   /* The Daily's stamped typed beat must actually flip the answering
@@ -1297,9 +1310,10 @@ function renderClozeQuestion(q, dur, scene){
   fitVerseSize((q.p||"").length + (q.a||"").length + (q.s||"").length);
 
   const words = (q.a || "").trim().split(/\s+/).filter(Boolean);
-  const clozeState = {q, words, filled:[], hintIndex:-1};
+  const clozeState = {q, words, filled:[], filledIdx:[], hintIndex:-1};
   R.cloze = clozeState;
   const filled = clozeState.filled;
+  const filledIdx = clozeState.filledIdx;
 
   const clozeStage = $("cloze-stage");
   clozeStage.style.display = "flex";
@@ -1332,8 +1346,10 @@ function renderClozeQuestion(q, dur, scene){
 
     host.querySelectorAll(".cloze-slot.filled").forEach(sl => {
       sl.addEventListener("click", () => {
+        if(R.locked || !R.running || R.paused || R.q !== q || R.cloze !== clozeState) return;
         const slotIdx = Number(sl.dataset.slot);
         filled.splice(slotIdx, 1);
+        if(slotIdx < filledIdx.length) filledIdx.splice(slotIdx, 1);
         Snd.ui();
         renderSlots();
         renderBank();
@@ -1347,18 +1363,30 @@ function renderClozeQuestion(q, dur, scene){
   function renderBank(){
     const host = $("cloze-bank");
     if(!host) return;
+    const useExact = filledIdx.length === filled.length;
+    const remainingCounts = {};
+    if(!useExact){
+      filled.forEach(w => { remainingCounts[w] = (remainingCounts[w] || 0) + 1; });
+    }
     host.innerHTML = bankPool.map((w, i) => {
-      const countInFilled = filled.filter(x => x === w).length;
-      const countInBank = bankPool.filter(x => x === w).length;
-      const spent = countInFilled >= countInBank;
+      let spent = false;
+      if(useExact){
+        spent = filledIdx.indexOf(i) >= 0;
+      } else if(remainingCounts[w] > 0){
+        remainingCounts[w]--;
+        spent = true;
+      }
       const illuminated = !spent && (clozeState.revealed ? words.indexOf(w) >= 0 : (clozeState.hintIndex === filled.length && w === words[clozeState.hintIndex]));
-      return '<button type="button" class="cloze-chip' + (spent ? ' spent' : '') + (illuminated ? ' illuminate-target' : '') + '" data-word="' + esc(w) + '">' + esc(w) + '</button>';
+      return '<button type="button" class="cloze-chip' + (spent ? ' spent' : '') + (illuminated ? ' illuminate-target' : '') + '" data-word="' + esc(w) + '" data-idx="' + i + '">' + esc(w) + '</button>';
     }).join("");
 
     host.querySelectorAll(".cloze-chip:not(.spent)").forEach(chip => {
       chip.addEventListener("click", () => {
-        if(filled.length < words.length){
+        if(R.locked || !R.running || R.paused || R.q !== q || R.cloze !== clozeState) return;
+        const idx = Number(chip.dataset.idx);
+        if(filled.length < words.length && filledIdx.indexOf(idx) < 0){
           filled.push(chip.dataset.word);
+          filledIdx.push(idx);
           Snd.ui();
           renderSlots();
           renderBank();
@@ -1396,13 +1424,14 @@ function renderClozeQuestion(q, dur, scene){
      auto-complete check stay identical. */
   clozeState.pickByIndex = function(i){
     if(R.locked || !R.running || R.paused || R.q !== q) return false;
-    const avail = bankPool.filter(function(w){
-      return filled.filter(function(x){ return x === w; }).length <
-        bankPool.filter(function(y){ return y === w; }).length;
-    });
-    const w = avail[i];
-    if(w == null || filled.length >= words.length) return false;
-    filled.push(w);
+    const avail = [];
+    for(let bi = 0; bi < bankPool.length; bi++){
+      if(filledIdx.indexOf(bi) < 0) avail.push(bi);
+    }
+    const bi = avail[i];
+    if(bi == null || filled.length >= words.length) return false;
+    filled.push(bankPool[bi]);
+    filledIdx.push(bi);
     Snd.ui();
     renderSlots();
     renderBank();
@@ -1413,6 +1442,7 @@ function renderClozeQuestion(q, dur, scene){
     if(R.locked || !R.running || R.paused || R.q !== q) return false;
     if(!filled.length) return false;
     filled.pop();
+    if(filledIdx.length) filledIdx.pop();
     Snd.ui();
     renderSlots();
     renderBank();
@@ -1589,8 +1619,9 @@ function tfPickClaim(){
 }
 
 function renderTrueFalseQuestion(q, dur, scene){
+  if(typeof Edition !== "undefined" && Edition.syncDeferred) Edition.syncDeferred();
   const claim = tfPickClaim();
-  if(!claim) return renderStandardChoices(q, dur, scene);
+  if(!claim){ commitSiteVerse(q); return renderStandardChoices(q, dur, scene); }
   R.currentMechanic = "truefalse";
   R.tf = {claim: claim, resolved: false, illuminated: false};
   $("confirm-answer").style.display = "none";
@@ -1695,7 +1726,7 @@ function applyMiss(opts){
   teamTally(false);
   reactAbraham(false);
   R.streak = 0; setMult();
-  R.missed.push(opts.verse || R.q || {p:"miss"});
+  if(!opts.skipMissed) R.missed.push(opts.verse || R.q || {p:"miss"});
   if(opts.blitzClock && R.mode==="blitz" && typeof Polish!=="undefined"){
     const leftB = Math.max(0, (R.blitzEnd||0) - performance.now());
     R.blitzEnd = performance.now() + Polish.blitzAdjustMs(leftB, false);
@@ -1765,7 +1796,7 @@ function resolveTrueFalse(choice, btn, timedOut){
   const ok = !timedOut && choice === (claim.v ? "true" : "false");
   tfMarkButtons(claim, btn, ok);
   if(!ok){
-    applyMiss({ why: function(){ tfShowWhy(claim); } });
+    applyMiss({ skipMissed: true, why: function(){ tfShowWhy(claim); } });
     return;
   }
   applyCorrect({ elapsed: elapsed, left: left, weight: 1.24, clockDenom: R.tTotal || 1 });
@@ -1907,7 +1938,7 @@ function startFadePick(q, scene){
   renderFadePickChoices(q, FADE_PICK_MS, scene);
 }
 function fadeLeaveMemory(q, scene){
-  if(R.fadePhase !== "memorize") return;
+  if(R.fadePhase !== "memorize" || R.paused) return;
   if(activeFadeTimer != null){
     clearInterval(activeFadeTimer);
     activeFadeTimer = null;
@@ -1920,10 +1951,15 @@ function fadeLeaveMemory(q, scene){
     blank.classList.remove("filled");
     blank.classList.add("fade-dissolve");
   }
-  afterRun(1200, function(){
+  function finishDissolve(){
     if(R.currentMechanic !== "fade" || R.fadePhase !== "dissolve" || R.q !== q) return;
+    if(R.paused){
+      afterRun(120, finishDissolve);
+      return;
+    }
     startFadePick(q, scene);
-  });
+  }
+  afterRun(1200, finishDissolve);
 }
 function illuminateFadePick(){
   const truth = fullVerseText(R.q);
@@ -1991,6 +2027,7 @@ function renderFadeQuestion(q, dur, scene){
       if(activeFadeTimer === echoTimer){ clearInterval(echoTimer); activeFadeTimer = null; }
       return;
     }
+    if(R.paused) return;
     count--;
     if(count > 0){
       countdownEl.textContent = "Memorize the whole verse: " + count + "s";
@@ -2009,7 +2046,7 @@ function renderFadeQuestion(q, dur, scene){
   doneBtn.className = "fade-done";
   doneBtn.textContent = "I'm Done";
   doneBtn.setAttribute("aria-label", "I'm done memorizing — begin reconstruction now");
-  doneBtn.addEventListener("click", function(){ Snd.ui(); beginDissolve(); });
+  doneBtn.addEventListener("click", function(){ if(R.paused || R.locked) return; Snd.ui(); beginDissolve(); });
   const control = $("play-control");
   if(control && typeof control.appendChild === "function"){
     const lock = $("confirm-answer");
@@ -2349,6 +2386,28 @@ function paintGhostMarker(){
   ghost.style.left = (Math.max(0, Math.min(1, p)) * 100) + "%";
 }
 
+function highlightTimedOutChoice(q){
+  if(R.typed){
+    const input=$("typed-answer"); if(input) input.disabled = true;
+    renderTypedVerdict({verdict:"wrong", hint:""});
+    return;
+  }
+  if(R.currentMechanic === "duel"){
+    const duelStage = $("duel-stage");
+    const cards = duelStage && duelStage.querySelectorAll ? Array.from(duelStage.querySelectorAll(".duel-card")) : [];
+    cards.forEach(c => {
+      if(q && c.dataset && c.dataset.val === q.a) c.classList.add("right", "correct");
+      else c.classList.add("mute");
+    });
+    return;
+  }
+  const targetVal = (R.currentMechanic === "fade" && R.fadePhase === "reconstruct" && q)
+    ? fullVerseText(q) : (q ? q.a : "");
+  answerButtons().forEach(b=>{
+    b.classList.remove("sel");
+    if(b.dataset.val===targetVal) b.classList.add("right"); else b.classList.add("mute");
+  });
+}
 function timeUp(){
   if(R.mode==="blitz"){
     /* Without stopping the clock the rAF loop re-presents the death
@@ -2380,6 +2439,9 @@ function timeUp(){
     resolveTutorialAnswer(R.q, "", null);
     return;
   }
+  const wasRiding = !!(R.overdriveRide && typeof inOverdrive === "function" && inOverdrive());
+  R.overdriveRide = false;
+  document.body.classList.remove("ember-ride");
   stopTimer(); R.locked=true; R.selected=null; R.attempts++; recordDecision(R.tTotal);
   spillOil(R.streak||0);
   R.streak=0; setMult();
@@ -2387,15 +2449,7 @@ function timeUp(){
   if(expired){ expired.disabled = true; expired.textContent = "Time Expired"; }
   Director.momentum(false);Director.pressure(0);
   const q=R.q, opts=$("opts"); if(opts) opts.classList.add("locked");
-  if(R.typed){
-    const input=$("typed-answer"); if(input) input.disabled = true;
-    renderTypedVerdict({verdict:"wrong", hint:""});
-  } else {
-    answerButtons().forEach(b=>{
-      b.classList.remove("sel");
-      if(b.dataset.val===q.a) b.classList.add("right"); else b.classList.add("mute");
-    });
-  }
+  highlightTimedOutChoice(q);
   if(q) markBlankScar("— time —", q.a);
   witnessLook(true);
   recordVerse(q,false);
@@ -2407,7 +2461,7 @@ function timeUp(){
   reactAbraham(false);
   Director.impact("wrong");Snd.wrong(); doFlash("red"); shakeUI(true);
   teamTally(false, R.tTotal);
-  loseLife();
+  loseLife(wasRiding ? 2 : 1);
 }
 
 /* A recovered relic shields the road once per site: the miss still
