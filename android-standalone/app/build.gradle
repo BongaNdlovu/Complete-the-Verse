@@ -72,6 +72,7 @@ tasks.register("copyWebAssets", Copy) {
         include "support.html"
         include "js/**"
         include "css/**"
+        include "fonts/**"
         include "vendor/**"
         include "assets/**"
         include "audio/**"

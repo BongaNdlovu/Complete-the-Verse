@@ -59,10 +59,13 @@ object Save {
     /** Same-verse cards in the successor blob win, including a local lapse. */
     fun overlaySuccessorSrs(base: SaveBlob, successor: SaveBlob): SaveBlob {
         val successorSrs = successor["srs"] as? JsonObject ?: return base
-        if (successorSrs.isEmpty()) return base
+        val out = base.toMutableMap()
+        if (translation(base) != translation(successor) || successorSrs.isEmpty()) {
+            out["srs"] = successorSrs
+            return JsonObject(out)
+        }
         val srs = ((base["srs"] as? JsonObject)?.toMutableMap() ?: mutableMapOf())
         srs.putAll(successorSrs)
-        val out = base.toMutableMap()
         out["srs"] = JsonObject(srs)
         return JsonObject(out)
     }
@@ -80,13 +83,26 @@ object Save {
         successor["verse"]?.let { out["verse"] = it }
         successor["xp"]?.let { out["xp"] = it }
         successor["oil"]?.let { out["oil"] = it }
+        successor["illumReserve"]?.let { out["illumReserve"] = it }
+        successor["seals"]?.let { out["seals"] = it }
+        successor["board"]?.let { out["board"] = it }
+        successor["journal"]?.let { out["journal"] = it }
+        successor["habit"]?.let { out["habit"] = it }
         successor["daily"]?.let { out["daily"] = it }
+        successor["dailyByEdition"]?.let { out["dailyByEdition"] = it }
+        successor["dailyStreak"]?.let { out["dailyStreak"] = it }
+        successor["pendingDaily"]?.let { out["pendingDaily"] = it }
         successor["pilgrim"]?.let { out["pilgrim"] = it }
         successor["artifacts"]?.let { out["artifacts"] = it }
         successor["tablets"]?.let { out["tablets"] = it }
         successor["set"]?.let { out["set"] = it }
         successor["ghosts"]?.let { out["ghosts"] = it }
-        return JsonObject(out)
+        val overlaid = JsonObject(out)
+        return if (overlaid["editions"] is JsonObject) {
+            snapshotInto(overlaid, translation(overlaid))
+        } else {
+            overlaid
+        }
     }
 
     /**
@@ -338,21 +354,43 @@ object Save {
     fun translationName(save: SaveBlob): String =
         if (translation(save) == "nkjv") "New King James Version" else "King James Version"
 
-    private val editionKeys = listOf(
+    internal val editionKeys = listOf(
         "xp", "oil", "illumReserve", "runs", "best", "seals", "life", "tablets",
         "books", "verse", "srs", "board", "journal", "ghosts", "daily", "dailyByEdition",
         "dailyStreak", "pendingDaily", "habit", "pilgrim", "artifacts",
     )
-    private val editionFlags = listOf(
-        "tutorialDone", "tutorialSeen", "tabletsTutorialDone", "introPlayed",
+    internal val editionFlags = listOf(
+        "tutorialDone", "tutorialSeen", "tabletsTutorialDone",
         "coldOpenDone", "urPrologueDone",
     )
 
-    private fun freshEdition(): JsonObject {
+    internal fun freshEdition(): JsonObject {
         val snap = mutableMapOf<String, JsonElement>()
         for (k in editionKeys) DEFAULT[k]?.let { snap[k] = it }
         snap["flags"] = buildJsonObject {
             for (k in editionFlags) put(k, false)
+        }
+        return JsonObject(snap)
+    }
+
+    internal fun extractEditionSnapshot(save: SaveBlob, parked: JsonObject? = null): JsonObject {
+        val snap = mutableMapOf<String, JsonElement>()
+        for (k in editionKeys) {
+            val v = save[k] ?: parked?.get(k)
+            if (v != null) snap[k] = v
+        }
+        val parkedFlags = parked?.get("flags") as? JsonObject
+        val set = save["set"] as? JsonObject
+        snap["flags"] = buildJsonObject {
+            for (k in editionFlags) {
+                val fromSet = (set?.get(k) as? JsonPrimitive)?.let {
+                    it.booleanOrNull ?: (it.content == "true")
+                }
+                val fromParked = (parkedFlags?.get(k) as? JsonPrimitive)?.let {
+                    it.booleanOrNull ?: (it.content == "true")
+                } ?: false
+                put(k, fromSet ?: fromParked)
+            }
         }
         return JsonObject(snap)
     }
@@ -370,7 +408,7 @@ object Save {
         return JsonObject(out)
     }
 
-    private fun applyEditionBlob(save: SaveBlob, key: String): SaveBlob {
+    internal fun applyEditionBlob(save: SaveBlob, key: String): SaveBlob {
         val editions = save["editions"] as? JsonObject ?: return save
         val snap = (editions[key] as? JsonObject) ?: freshEdition()
         val out = save.toMutableMap()
@@ -399,11 +437,11 @@ object Save {
 
     private fun parkLegacyEditions(save: SaveBlob): SaveBlob {
         if (save["editions"] != null) return save
-        val active = translation(save)
-        val asKjv = patchSet(save, "translation" to JsonPrimitive("kjv"))
-        val parked = snapshotInto(asKjv, "kjv")
+        val active = if (translation(save) == "nkjv") "nkjv" else "kjv"
+        val other = if (active == "nkjv") "kjv" else "nkjv"
+        val parked = snapshotInto(save, active)
         val editions = ((parked["editions"] as? JsonObject)?.toMutableMap()) ?: mutableMapOf()
-        editions["nkjv"] = freshEdition()
+        if (editions[other] == null) editions[other] = freshEdition()
         val out = parked.toMutableMap()
         out["editions"] = JsonObject(editions)
         out["set"] = JsonObject(

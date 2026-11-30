@@ -50,6 +50,7 @@ class CtvSound(private val context: Context) : CtvSoundHolder {
     private val sfxIds = mutableMapOf<String, Int>()
     private var bed: ExoPlayer? = null
     private var bedName: String? = null
+    private var backgrounded = false
 
     init {
         listOf(
@@ -69,7 +70,19 @@ class CtvSound(private val context: Context) : CtvSoundHolder {
         settings = next
         val v = musicOut()
         bed?.volume = v
-        if (v <= 0f) bed?.pause() else if (bedName != null) bed?.play()
+        if (v <= 0f || backgrounded) bed?.pause() else if (bedName != null) bed?.play()
+    }
+
+    fun onBackground() {
+        backgrounded = true
+        bed?.pause()
+    }
+
+    fun onForeground() {
+        backgrounded = false
+        if (bedName != null && musicOut() > 0f) {
+            bed?.play()
+        }
     }
 
     override fun ambience(name: String) {
@@ -90,7 +103,7 @@ class CtvSound(private val context: Context) : CtvSoundHolder {
         player.setMediaItem(MediaItem.fromUri(CtvMedia.audio(file)))
         player.repeatMode = Player.REPEAT_MODE_ALL
         player.volume = musicOut()
-        player.playWhenReady = musicOut() > 0f
+        player.playWhenReady = musicOut() > 0f && !backgrounded
         player.prepare()
         bed = player
     }
@@ -105,17 +118,21 @@ class CtvSound(private val context: Context) : CtvSoundHolder {
     override fun haptic(crit: Boolean) {
         if (!settings.haptics) return
         val vib = if (Build.VERSION.SDK_INT >= 31) {
-            context.getSystemService(VibratorManager::class.java).defaultVibrator
+            context.getSystemService(VibratorManager::class.java)?.defaultVibrator
         } else {
             @Suppress("DEPRECATION")
-            context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-        }
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        } ?: return
+        if (!vib.hasVibrator()) return
         val ms = if (crit) 40L else 24L
-        if (Build.VERSION.SDK_INT >= 26) {
-            vib.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
-        } else {
-            @Suppress("DEPRECATION")
-            vib.vibrate(ms)
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                vib.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                @Suppress("DEPRECATION")
+                vib.vibrate(ms)
+            }
+        } catch (_: Exception) {
         }
     }
 

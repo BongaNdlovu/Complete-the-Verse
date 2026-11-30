@@ -20,6 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.completetheverse.core.bank.TfClaim
 import app.completetheverse.core.bank.Verse
 import app.completetheverse.core.characters.Scholars
@@ -231,8 +234,20 @@ fun CtvApp(
     }
 
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val sound = remember { CtvSound(context) }
     DisposableEffect(sound) { onDispose { sound.release() } }
+    DisposableEffect(sound, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> sound.onBackground()
+                Lifecycle.Event.ON_RESUME -> sound.onForeground()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     LaunchedEffect(settings) { sound.apply(settings) }
     val systemReduced = remember(context) {
         try {
@@ -310,7 +325,7 @@ fun CtvApp(
                 onPick = { key ->
                     if (saveGeneration == 0) return@EditionPickScreen
                     onChooseTranslation(key)
-                    val next = Save.chooseTranslation(saves.snapshot(), key)
+                    val next = saves.snapshot()
                     screen = when {
                         !Save.profileReady(next) -> CtvScreen.CharacterPick(false)
                         !Save.tutorialDone(next) -> CtvScreen.Lessons(false)

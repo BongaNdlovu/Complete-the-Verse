@@ -5,7 +5,9 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import app.completetheverse.core.pilgrimage.PilgrimProgress
@@ -55,16 +57,18 @@ fun AtlasLeafletView(
             )
             .toString()
     }
+    val latestPayload by rememberUpdatedState(payload)
+    val latestOnOpenSite by rememberUpdatedState(onOpenSite)
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
             WebView(ctx).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                addJavascriptInterface(AtlasBridge(onOpenSite), "CtvAtlas")
+                addJavascriptInterface(AtlasBridge { id -> latestOnOpenSite(id) }, "CtvAtlas")
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView?, url: String?) {
-                        view?.evaluateJavascript("paintAtlas(" + JSONObject.quote(payload) + ")", null)
+                        view?.evaluateJavascript("paintAtlas(" + JSONObject.quote(latestPayload) + ")", null)
                     }
                 }
                 loadUrl("file:///android_asset/atlas/index.html")
@@ -72,6 +76,11 @@ fun AtlasLeafletView(
         },
         update = { view ->
             view.evaluateJavascript("paintAtlas(" + JSONObject.quote(payload) + ")", null)
+        },
+        onRelease = { view ->
+            view.stopLoading()
+            view.removeJavascriptInterface("CtvAtlas")
+            view.destroy()
         },
     )
 }

@@ -2,6 +2,10 @@ package app.completetheverse.core.pilgrimage
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 
 @Serializable
 data class Site(
@@ -56,5 +60,16 @@ object Sites {
     fun parse(raw: String): RoadCatalog {
         val file = json.decodeFromString(SitesFile.serializer(), raw)
         return RoadCatalog(sites = file.sites, arcs = file.arcs)
+    }
+
+    fun applyQuotes(road: RoadCatalog, quotesRaw: String): RoadCatalog {
+        val root = json.parseToJsonElement(quotesRaw).jsonObject
+        val quotes = (root["NKJV_QUOTES"] as? JsonObject) ?: root
+        return road.copy(
+            sites = road.sites.map { site ->
+                val q = (quotes[site.id] as? JsonPrimitive)?.contentOrNull
+                if (!q.isNullOrBlank()) site.copy(quote = q) else site
+            },
+        )
     }
 }
