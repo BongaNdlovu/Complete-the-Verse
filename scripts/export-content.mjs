@@ -10,6 +10,7 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { createRequire } from "module";
+import { fileURLToPath } from "url";
 
 const require = createRequire(import.meta.url);
 const { loadBank, ROOT, FILES: BANK_FILES } = require("./load-bank.js");
@@ -30,6 +31,15 @@ const NKJV_MIRROR_DIRS = [
 ];
 const NKJV_CONTENT_FILES = ["verses.json", "tablets.json", "sites-quotes.json"];
 
+const NKJV_SOURCE_FILES = [
+  "js/nkjv/verses.js",
+  "js/nkjv/passages.js",
+  "js/nkjv/verses-tf.js",
+  "js/nkjv/verses-notes.js",
+  "js/nkjv/tablets.js",
+  "js/nkjv/quotes.js"
+];
+
 const SOURCE_FILES = uniqueSorted(BANK_FILES.concat([
   "js/verses-tf.js",
   "js/verses-notes.js",
@@ -38,7 +48,7 @@ const SOURCE_FILES = uniqueSorted(BANK_FILES.concat([
   "js/tablets-canon.js",
   "js/tablets-hall.js",
   "js/tablets-more.js"
-]));
+]).concat(fs.existsSync(path.join(ROOT, "js", "nkjv", "verses.js")) ? NKJV_SOURCE_FILES : []));
 
 function uniqueSorted(list) {
   return Array.from(new Set(list)).sort();
@@ -119,14 +129,38 @@ function idsOf(list) {
   return (list || []).map(function (ch) { return ch.id; });
 }
 
-function tabletsPayload(T) {
+function categoryIds(T, listKey, idsKey, fallback, present) {
+  if (Array.isArray(T[listKey])) return idsOf(T[listKey]);
+  if (Array.isArray(T[idsKey]) && T[idsKey].length > 0) {
+    if (!fallback || !Array.isArray(fallback[listKey])) return T[idsKey].slice();
+    const seen = new Set(T[idsKey]);
+    const out = T[idsKey].slice();
+    fallback[listKey].forEach(function (ch) {
+      if (present.has(ch.id) && !seen.has(ch.id)) {
+        seen.add(ch.id);
+        out.push(ch.id);
+      }
+    });
+    return out;
+  }
+  if (fallback && Array.isArray(fallback[listKey])) {
+    return idsOf(fallback[listKey]).filter(function (id) { return present.has(id); });
+  }
+  return [];
+}
+
+function tabletsPayload(T, fallback) {
+  const chapters = T.chapters || [];
+  const present = new Set(idsOf(chapters));
+  const blankS = T.BLANK_S != null ? T.BLANK_S : (T.blankS != null ? T.blankS : (fallback && fallback.BLANK_S));
+  const holdsToOpen = T.HOLDS_TO_OPEN != null ? T.HOLDS_TO_OPEN : (T.holdsToOpen != null ? T.holdsToOpen : (fallback && fallback.HOLDS_TO_OPEN));
   return {
-    blankS: T.BLANK_S,
-    chapters: T.chapters,
-    canonIds: idsOf(T.canon),
-    hallIds: idsOf(T.hall),
-    holdsToOpen: T.HOLDS_TO_OPEN,
-    moreIds: idsOf(T.more)
+    blankS: blankS,
+    chapters: chapters,
+    canonIds: categoryIds(T, "canon", "canonIds", fallback, present),
+    hallIds: categoryIds(T, "hall", "hallIds", fallback, present),
+    holdsToOpen: holdsToOpen,
+    moreIds: categoryIds(T, "more", "moreIds", fallback, present)
   };
 }
 
@@ -154,19 +188,21 @@ function buildOutputs() {
   const hasNkjv = fs.existsSync(nkjvVersesPath);
   const nkjvFiles = {};
   if (hasNkjv) {
-    try {
-      const nkjvBank = loadNkjvBank();
-      const nkjvTf = fs.existsSync(path.join(ROOT, "js", "nkjv", "verses-tf.js")) ? require("../js/nkjv/verses-tf.js") : { TF_CLAIMS: [] };
-      const nkjvNotes = fs.existsSync(path.join(ROOT, "js", "nkjv", "verses-notes.js")) ? require("../js/nkjv/verses-notes.js") : { VERSE_NOTES: {} };
-      const nkjvTablets = fs.existsSync(path.join(ROOT, "js", "nkjv", "tablets.js")) ? require("../js/nkjv/tablets.js") : { NKJV_TABLETS: { chapters: [] } };
-      const nkjvQuotes = fs.existsSync(path.join(ROOT, "js", "nkjv", "quotes.js")) ? require("../js/nkjv/quotes.js") : {};
-
-      nkjvFiles["verses.json"] = stableStringify(versesPayload(nkjvBank, nkjvTf, nkjvNotes));
-      nkjvFiles["tablets.json"] = stableStringify(tabletsPayload(nkjvTablets.NKJV_TABLETS || nkjvTablets.Tablets || {}));
-      nkjvFiles["sites-quotes.json"] = stableStringify(nkjvQuotes);
-    } catch (e) {
-      console.warn("Could not export NKJV content:", e.message);
+    const nkjvBank = loadNkjvBank();
+    if (nkjvBank.empty || !Array.isArray(nkjvBank.VERSES) || !nkjvBank.VERSES.length) {
+      throw new Error("NKJV verse bank failed to load");
     }
+    const nkjvTfRaw = fs.existsSync(path.join(ROOT, "js", "nkjv", "verses-tf.js")) ? require("../js/nkjv/verses-tf.js") : {};
+    const nkjvNotesRaw = fs.existsSync(path.join(ROOT, "js", "nkjv", "verses-notes.js")) ? require("../js/nkjv/verses-notes.js") : {};
+    const nkjvTabletsRaw = fs.existsSync(path.join(ROOT, "js", "nkjv", "tablets.js")) ? require("../js/nkjv/tablets.js") : { NKJV_TABLETS: { chapters: [] } };
+    const nkjvQuotes = fs.existsSync(path.join(ROOT, "js", "nkjv", "quotes.js")) ? require("../js/nkjv/quotes.js") : {};
+
+    const nkjvTf = { TF_CLAIMS: nkjvTfRaw.NKJV_TF_CLAIMS || nkjvTfRaw.TF_CLAIMS || [] };
+    const nkjvNotes = { VERSE_NOTES: nkjvNotesRaw.NKJV_VERSE_NOTES || nkjvNotesRaw.VERSE_NOTES || {} };
+
+    nkjvFiles["verses.json"] = stableStringify(versesPayload(nkjvBank, nkjvTf, nkjvNotes));
+    nkjvFiles["tablets.json"] = stableStringify(tabletsPayload(nkjvTabletsRaw.NKJV_TABLETS || nkjvTabletsRaw.Tablets || {}, tablets));
+    nkjvFiles["sites-quotes.json"] = stableStringify(nkjvQuotes);
   }
 
   return {
@@ -285,4 +321,8 @@ function main() {
   );
 }
 
-main();
+export { buildOutputs, versesPayload, tabletsPayload, SOURCE_FILES };
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}

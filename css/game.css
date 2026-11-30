@@ -1306,7 +1306,6 @@ body.quality-low #v-results:before{animation:none!important}
 .board-row.rank-1 b{font-size:1.12em;text-shadow:0 0 18px rgba(217,182,103,.5)}
 .board-move-up{font-style:normal;font-size:.68rem;color:#7fd08a}
 .board-move-down{font-style:normal;font-size:.68rem;color:#c96f5e}
-  margin:1.2vh 0 .6vh;text-align:center}
 .board-loading{color:var(--parch-dim);font-style:italic;text-align:center;padding:1.2vh}
 .global-lb .lbrow .mode{flex:1;text-align:left}
 .board-report{min-height:44px;padding:.35em .6em;font-family:var(--ui);font-size:.62rem;letter-spacing:.16em;
