@@ -27,6 +27,8 @@ var Cloud = (function () {
   var lastError = "";
   var pushTimer = null;
   var syncing = false;
+  var syncInFlight = null;
+  var sdkPromise = null;
   var readyPromise = null;
   var isReady = false;
   var authLock = Promise.resolve();
@@ -97,26 +99,56 @@ var Cloud = (function () {
 
   /** Lazy-load vendored SDK only when cloud is configured and needed. */
   function loadSdk() {
-    return new Promise(function (resolve) {
-      if (typeof supabase !== "undefined" && supabase.createClient) {
-        resolve(true); return;
-      }
-      if (!configured() || typeof document === "undefined") {
-        resolve(false); return;
+    if (typeof supabase !== "undefined" && supabase.createClient) {
+      return Promise.resolve(true);
+    }
+    if (!configured() || typeof document === "undefined") {
+      return Promise.resolve(false);
+    }
+    if (sdkPromise) return sdkPromise;
+    sdkPromise = new Promise(function (resolve) {
+      function finish(ok, el) {
+        if (!ok) {
+          sdkPromise = null;
+          if (el && el.parentNode) {
+            try { el.parentNode.removeChild(el); } catch (e) {}
+          }
+        }
+        resolve(ok);
       }
       var existing = document.querySelector('script[data-supabase-sdk]');
       if (existing) {
-        existing.addEventListener("load", function () { resolve(!!(supabase && supabase.createClient)); });
+        existing.addEventListener("load", function () {
+          finish(!!(typeof supabase !== "undefined" && supabase.createClient), existing);
+        });
+        existing.addEventListener("error", function () {
+          finish(false, existing);
+        });
         return;
       }
       var s = document.createElement("script");
       s.src = "vendor/supabase/supabase.js";
       s.async = true;
       s.setAttribute("data-supabase-sdk", "1");
-      s.onload = function () { resolve(!!(typeof supabase !== "undefined" && supabase.createClient)); };
-      s.onerror = function () { resolve(false); };
+      s.onload = function () {
+        finish(!!(typeof supabase !== "undefined" && supabase.createClient), s);
+      };
+      s.onerror = function () {
+        finish(false, s);
+      };
       document.head.appendChild(s);
     });
+    return sdkPromise;
+  }
+
+  async function ensureClientReady() {
+    if (client) return client;
+    if (!configured()) return null;
+    if (typeof supabase === "undefined" || !supabase.createClient) {
+      var res = await whenReady();
+      if (!res || !res.ok) return null;
+    }
+    return ensureClient();
   }
 
   function initLazy() {
@@ -157,19 +189,25 @@ var Cloud = (function () {
       readyPromise = Promise.resolve({ ok: false, reason: "not-configured" });
       return readyPromise;
     }
-    readyPromise = (async function () {
+    var p = (async function () {
       var ok = await loadSdk();
       if (!ok) {
         isReady = true;
+        if (readyPromise === p) readyPromise = null;
         return { ok: false, reason: "no-sdk" };
       }
       var res = await init();
       isReady = true;
+      if (!res || !res.ok) {
+        if (readyPromise === p) readyPromise = null;
+      }
       return res;
     })().catch(function () {
       isReady = true;
+      if (readyPromise === p) readyPromise = null;
       return { ok: false, reason: "unavailable" };
     });
+    readyPromise = p;
     return readyPromise;
   }
 
@@ -294,23 +332,44 @@ var Cloud = (function () {
   }
 
   function mergeBestLife(out, local, remote) {
-    out.best = Object.assign({}, remote.best || {}, local.best || {});
+    var lb = local.best || {}, rb = remote.best || {};
+    out.best = Object.assign({}, rb, lb);
     Object.keys(out.best).forEach(function (k) {
-      out.best[k] = maxNum((local.best || {})[k], (remote.best || {})[k]);
+      if (k === "dailyByEdition") {
+        var lbe = (lb.dailyByEdition && typeof lb.dailyByEdition === "object") ? lb.dailyByEdition : {};
+        var rbe = (rb.dailyByEdition && typeof rb.dailyByEdition === "object") ? rb.dailyByEdition : {};
+        var mergedEd = {};
+        var edKeys = Object.assign({ kjv: 0, nkjv: 0 }, rbe, lbe);
+        Object.keys(edKeys).forEach(function (ek) {
+          mergedEd[ek] = maxNum(lbe[ek], rbe[ek]);
+        });
+        out.best.dailyByEdition = mergedEd;
+      } else {
+        out.best[k] = maxNum(lb[k], rb[k]);
+      }
     });
-    out.life = Object.assign({}, remote.life || {}, local.life || {});
-    Object.keys(Object.assign({}, local.life || {}, remote.life || {})).forEach(function (k) {
-      out.life[k] = maxNum((local.life || {})[k], (remote.life || {})[k]);
+    var ll = local.life || {}, rl = remote.life || {};
+    out.life = Object.assign({}, rl, ll);
+    Object.keys(Object.assign({}, ll, rl)).forEach(function (k) {
+      if (k === "beatGoliathHeld") {
+        out.life[k] = !!(ll[k] || rl[k]);
+      } else {
+        out.life[k] = maxNum(ll[k], rl[k]);
+      }
     });
   }
 
   function mergeDailyEntry(ld, rd) {
     ld = ld || {}; rd = rd || {};
-    if (ld.date && rd.date && ld.date === rd.date) {
-      return { date: ld.date, score: maxNum(ld.score, rd.score) };
+    var lDate = String(ld.date || "");
+    var rDate = String(rd.date || "");
+    if (lDate && rDate) {
+      if (lDate === rDate) return { date: lDate, score: maxNum(ld.score, rd.score) };
+      if (rDate > lDate) return { date: rDate, score: Number(rd.score) || 0 };
+      return { date: lDate, score: Number(ld.score) || 0 };
     }
-    if (ld.date) return { date: ld.date, score: ld.score || 0 };
-    return { date: rd.date || "", score: rd.score || 0 };
+    if (lDate) return { date: lDate, score: Number(ld.score) || 0 };
+    return { date: rDate, score: Number(rd.score) || 0 };
   }
 
   function mergeDaily(local, remote) {
@@ -318,11 +377,116 @@ var Cloud = (function () {
     return mergeDailyEntry(ld, rd);
   }
 
-  function _mergeDailyByEdition(local, remote) {
+  function mergeDailyByEdition(local, remote) {
     var lde = local.dailyByEdition || {}, rde = remote.dailyByEdition || {};
     return {
       kjv: mergeDailyEntry(lde.kjv || local.daily, rde.kjv || remote.daily),
       nkjv: mergeDailyEntry(lde.nkjv, rde.nkjv)
+    };
+  }
+
+  function mergeArtifacts(a, b) {
+    a = a || {}; b = b || {};
+    var unlocked = {}, seen = {};
+    var au = a.unlocked || {}, bu = b.unlocked || {};
+    Object.keys(Object.assign({}, bu, au)).forEach(function (k) {
+      var x = au[k], y = bu[k];
+      if (x && y) unlocked[k] = Math.min(Number(x) || x, Number(y) || y) || x;
+      else if (x || y) unlocked[k] = x || y;
+    });
+    var as = a.seen || {}, bs = b.seen || {};
+    Object.keys(Object.assign({}, bs, as)).forEach(function (k) {
+      if (as[k] || bs[k]) seen[k] = true;
+    });
+    return { unlocked: unlocked, seen: seen };
+  }
+
+  function mergeDailyStreak(a, b) {
+    a = a || {}; b = b || {};
+    var lDate = String(a.lastDate || "");
+    var rDate = String(b.lastDate || "");
+    var lastDate = lDate, count = Number(a.count) || 0;
+    if (rDate > lDate) {
+      lastDate = rDate;
+      count = Number(b.count) || 0;
+    } else if (rDate === lDate) {
+      lastDate = lDate || rDate;
+      count = maxNum(a.count, b.count);
+    }
+    return {
+      count: count,
+      lastDate: lastDate,
+      best: maxNum(a.best, b.best),
+      celebrated: maxNum(a.celebrated, b.celebrated)
+    };
+  }
+
+  function mergeHabit(a, b) {
+    a = a || {}; b = b || {};
+    var history = {};
+    var ah = a.history || {}, bh = b.history || {};
+    Object.keys(Object.assign({}, bh, ah)).forEach(function (k) {
+      if (ah[k] || bh[k]) history[k] = 1;
+    });
+    var lDate = String(a.lastDate || ""), rDate = String(b.lastDate || "");
+    var lDay = Number(a.lastDay) || 0, rDay = Number(b.lastDay) || 0;
+    var lastDate = lDate, lastDay = lDay, count = Number(a.count) || 0;
+    if (rDate > lDate || (rDate === lDate && rDay > lDay)) {
+      lastDate = rDate;
+      lastDay = rDay;
+      count = Number(b.count) || 0;
+    } else if (rDate === lDate && rDay === lDay) {
+      lastDate = lDate || rDate;
+      lastDay = maxNum(lDay, rDay);
+      count = maxNum(a.count, b.count);
+    }
+    return {
+      count: count,
+      lastDate: lastDate,
+      lastDay: lastDay,
+      best: maxNum(a.best, b.best),
+      history: history
+    };
+  }
+
+  function mergeJournal(a, b) {
+    var combined = (Array.isArray(a) ? a : []).concat(Array.isArray(b) ? b : []);
+    var seen = {}, out = [];
+    combined.forEach(function (row) {
+      if (!row || typeof row !== "object") return;
+      var key = [row.at || "", row.siteId || "", row.score || 0, row.acc || 0, row.cleared ? 1 : 0].join("|");
+      if (seen[key]) return;
+      seen[key] = 1;
+      out.push(row);
+    });
+    out.sort(function (x, y) {
+      var xa = String(x.at || ""), ya = String(y.at || "");
+      if (ya > xa) return 1;
+      if (xa > ya) return -1;
+      return 0;
+    });
+    return out.slice(0, 40);
+  }
+
+  function pickBestGhost(ga, gb) {
+    if (!ga) return gb || null;
+    if (!gb) return ga;
+    return (Number(gb.score) || 0) > (Number(ga.score) || 0) ? gb : ga;
+  }
+
+  function mergeGhosts(a, b) {
+    a = a || {}; b = b || {};
+    var bySite = {};
+    var as = a.pilgrimageBySite || {}, bs = b.pilgrimageBySite || {};
+    Object.keys(Object.assign({}, bs, as)).forEach(function (k) {
+      var best = pickBestGhost(as[k], bs[k]);
+      if (best) bySite[k] = best;
+    });
+    return {
+      pilgrimage: pickBestGhost(a.pilgrimage, b.pilgrimage),
+      pilgrimageBySite: bySite,
+      trial: pickBestGhost(a.trial, b.trial),
+      blitz: pickBestGhost(a.blitz, b.blitz)
     };
   }
 
@@ -372,11 +536,56 @@ var Cloud = (function () {
     return pruned;
   }
 
+  var REMOTE_DATA_KEYS = [
+    "pilgrim", "best", "srs", "tablets", "artifacts", "dailyStreak",
+    "habit", "journal", "messagesSeen", "ghosts", "dailyByEdition",
+    "daily", "editions", "xp", "runs"
+  ];
+  function hasRemoteData(remote) {
+    if (!remote) return false;
+    return REMOTE_DATA_KEYS.some(function (k) { return !!remote[k]; });
+  }
+  function mergeOptionalFields(out, local, remote) {
+    if (local.dailyByEdition || remote.dailyByEdition) out.dailyByEdition = mergeDailyByEdition(local, remote);
+    if (local.artifacts || remote.artifacts) out.artifacts = mergeArtifacts(local.artifacts, remote.artifacts);
+    if (local.dailyStreak || remote.dailyStreak) out.dailyStreak = mergeDailyStreak(local.dailyStreak, remote.dailyStreak);
+    if (local.habit || remote.habit) out.habit = mergeHabit(local.habit, remote.habit);
+    if (local.journal || remote.journal) out.journal = mergeJournal(local.journal, remote.journal);
+    if (local.messagesSeen || remote.messagesSeen) out.messagesSeen = unionArr(local.messagesSeen, remote.messagesSeen);
+    if (local.ghosts || remote.ghosts) out.ghosts = mergeGhosts(local.ghosts, remote.ghosts);
+  }
+  function editionBucket(src, key) {
+    if (src.editions && src.editions[key]) return src.editions[key];
+    if (src.editions) return {};
+    var cur = (src.set && src.set.translation === "nkjv") ? "nkjv" : "kjv";
+    return cur === key ? src : {};
+  }
+  function mergeEditionBucket(a, b) {
+    var merged = mergeSave(Object.assign({ v: 3, set: {} }, a || {}), Object.assign({ v: 3, set: {} }, b || {}));
+    delete merged.editions;
+    var flags = {};
+    ["tutorialDone", "tutorialSeen", "tabletsTutorialDone", "introPlayed", "coldOpenDone", "urPrologueDone"].forEach(function (k) {
+      flags[k] = !!((a && a.flags && a.flags[k]) || (b && b.flags && b.flags[k]));
+    });
+    merged.flags = flags;
+    return merged;
+  }
+  function mergeEditionsInto(out, local, remote) {
+    if (!local.editions && !remote.editions) return;
+    out.editions = {
+      kjv: mergeEditionBucket(editionBucket(local, "kjv"), editionBucket(remote, "kjv")),
+      nkjv: mergeEditionBucket(editionBucket(local, "nkjv"), editionBucket(remote, "nkjv"))
+    };
+    if (typeof applyEdition === "function") {
+      applyEdition(out, (out.set && out.set.translation === "nkjv") ? "nkjv" : "kjv");
+    }
+  }
+
   function mergeSave(local, remote) {
     remote = sanitizeSavePayload(remote);
     local = local || {};
     remote = remote || {};
-    if (!remote || (!remote.pilgrim && !remote.best && !remote.srs)) {
+    if (!hasRemoteData(remote)) {
       return migrateBlitzUnits(JSON.parse(JSON.stringify(local)));
     }
     var out = JSON.parse(JSON.stringify(local));
@@ -393,36 +602,13 @@ var Cloud = (function () {
     out.pilgrim = mergePilgrim(local.pilgrim, remote.pilgrim);
     out.tablets = mergeTablets(local.tablets, remote.tablets);
     out.daily = mergeDaily(local, remote);
+    mergeOptionalFields(out, local, remote);
     out.set = Object.assign({}, remote.set || {}, local.set || {});
     var nb = mergeNoticeBox(local, remote);
     if (nb) out.set.noticeBox = nb;
     out.board = (local.board && local.board.length) ? local.board
       : (remote.board || []).slice(0, 10);
-    if (local.editions || remote.editions) {
-      function editionBucket(src, key) {
-        if (src.editions && src.editions[key]) return src.editions[key];
-        if (src.editions) return {};
-        var cur = (src.set && src.set.translation === "nkjv") ? "nkjv" : "kjv";
-        return cur === key ? src : {};
-      }
-      function mergeBucket(a, b) {
-        var merged = mergeSave(Object.assign({ v: 3, set: {} }, a || {}), Object.assign({ v: 3, set: {} }, b || {}));
-        delete merged.editions;
-        var flags = {};
-        ["tutorialDone","tutorialSeen","tabletsTutorialDone","introPlayed","coldOpenDone","urPrologueDone"].forEach(function (k) {
-          flags[k] = !!((a && a.flags && a.flags[k]) || (b && b.flags && b.flags[k]));
-        });
-        merged.flags = flags;
-        return merged;
-      }
-      out.editions = {
-        kjv: mergeBucket(editionBucket(local, "kjv"), editionBucket(remote, "kjv")),
-        nkjv: mergeBucket(editionBucket(local, "nkjv"), editionBucket(remote, "nkjv"))
-      };
-      if (typeof applyEdition === "function") {
-        applyEdition(out, (out.set && out.set.translation === "nkjv") ? "nkjv" : "kjv");
-      }
-    }
+    mergeEditionsInto(out, local, remote);
     return migrateBlitzUnits(out);
   }
 
@@ -449,7 +635,7 @@ var Cloud = (function () {
 
   async function fetchActiveSiteNotice() {
     if (!configured()) return null;
-    var sb = ensureClient();
+    var sb = await ensureClientReady();
     if (!sb) return null;
     try {
       var res = await withTimeout(
@@ -466,7 +652,7 @@ var Cloud = (function () {
 
   async function fetchSiteNotices(limit) {
     if (!configured()) return null;
-    var sb = ensureClient();
+    var sb = await ensureClientReady();
     if (!sb) return null;
     var n = typeof limit === "number" && limit > 0 ? Math.min(limit, 100) : 40;
     try {
@@ -581,21 +767,32 @@ var Cloud = (function () {
       /* Refresh rotation can emit this while the saved session is still
          valid. Only a sign-out that actually cleared storage sticks. */
       if (storedSessionUser()) return;
+      if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
+      lastPushed = { uid: "", json: "" };
+      syncInFlight = null;
       user = null;
       profile = null;
       adminFlag = false;
       lastRevision = 0;
       return;
     }
-    adminFlag = false;
-    if (event === "INITIAL_SESSION") {
-      if (session && session.user) user = session.user;
+    var nextUser = (session && session.user) ? session.user : null;
+    var sameUser = !!(user && nextUser && user.id === nextUser.id);
+    if (event === "TOKEN_REFRESHED") {
+      if (nextUser) user = nextUser;
+      if (nextUser && !sameUser) adminFlag = false;
       return;
     }
-    if (session && session.user) user = session.user;
-    else if (event !== "TOKEN_REFRESHED") {
+    if (!sameUser) adminFlag = false;
+    if (event === "INITIAL_SESSION") {
+      if (nextUser) user = nextUser;
+      return;
+    }
+    if (nextUser) user = nextUser;
+    else {
       user = null;
       profile = null;
+      adminFlag = false;
     }
   }
   function waitForInitialAuth(sb) {
@@ -651,26 +848,33 @@ var Cloud = (function () {
     } catch(e) {}
     return null;
   }
+  var AUTH_NOTICES = {
+    "offline": "You're offline. Try again when you reconnect.",
+    "invalid-email": "Enter a valid email address.",
+    "rate-limited": "Too many attempts. Wait a few minutes.",
+    "cooldown": "A code is already on its way. Wait a minute before asking for another.",
+    "captcha-failed": "Could not check that you are a person. Check your connection and try again.",
+    "not-configured": "Cloud is not available on this build.",
+    "unavailable": "Could not send the link. Try again.",
+    "signed-out": "Sign in to enter the hall.",
+    "session-required": "Sign in to enter the hall. One account holds the save and posts Daily and Blitz scores.",
+    "name-too-short": "Name needs at least two letters.",
+    "rejected": "That display name is already taken or not allowed. Try another.",
+    "no-session": "Sign-in did not establish a session. Try again.",
+    "trusted-submit-unavailable": "Trusted leaderboard submission is unavailable.",
+    "otp-expired": "Email code or link expired / pre-scanned. Enter the 6-digit code from your email or request a new one.",
+    "link-expired": "Email code or link expired / pre-scanned. Enter the 6-digit code from your email or request a new one.",
+    "invalid-token": "Invalid 6-digit code. Check your email.",
+    "missing-token": "Enter the 6-digit code from your email.",
+    "verified": "Signed in successfully.",
+    "google-unavailable": "Google sign-in is not enabled on this project yet.",
+    "google-redirect": "Continue in the Google window.",
+    "sent": "Check your email for the 6-digit code."
+  };
   function authNotice(reason) {
-    if (reason === "offline") return "You're offline. Try again when you reconnect.";
-    if (reason === "invalid-email") return "Enter a valid email address.";
-    if (reason === "rate-limited") return "Too many attempts. Wait a few minutes.";
-    if (reason === "cooldown") return "A code is already on its way. Wait a minute before asking for another.";
-    if (reason === "captcha-failed") return "Could not check that you are a person. Check your connection and try again.";
-    if (reason === "not-configured") return "Cloud is not available on this build.";
-    if (reason === "unavailable") return "Could not send the link. Try again.";
-    if (reason === "signed-out") return "Sign in to enter the hall.";
-    if (reason === "session-required") return "Sign in to enter the hall. One account holds the save and posts Daily and Blitz scores.";
-    if (reason === "name-too-short") return "Name needs at least two letters.";
-    if (reason === "trusted-submit-unavailable") return "Trusted leaderboard submission is unavailable.";
-    if (reason === "otp-expired" || reason === "link-expired") return "Email code or link expired / pre-scanned. Enter the 6-digit code from your email or request a new one.";
-    if (reason === "invalid-token") return "Invalid 6-digit code. Check your email.";
-    if (reason === "missing-token") return "Enter the 6-digit code from your email.";
-    if (reason === "verified") return "Signed in successfully.";
-    if (reason === "google-unavailable") return "Google sign-in is not enabled on this project yet.";
-    if (reason === "google-redirect") return "Continue in the Google window.";
-    if (reason === "sent") return "Check your email for the 6-digit code.";
-    return "Check your email for the sign-in code.";
+    return Object.prototype.hasOwnProperty.call(AUTH_NOTICES, reason)
+      ? AUTH_NOTICES[reason]
+      : "Check your email for the sign-in code.";
   }
   function formatUrlAuthError(urlErr) {
     if (!urlErr) return "";
@@ -717,13 +921,17 @@ var Cloud = (function () {
   async function refreshProfile() {
     var sb = ensureClient();
     if (!sb || !user) return null;
+    var prevAdmin = adminFlag;
     var res = await sb.from("profiles").select("id, display_name, updated_at").eq("id", user.id).maybeSingle();
     if (res.data) profile = res.data;
     try {
       var adm = await sb.from("site_admins").select("user_id").eq("user_id", user.id).maybeSingle();
-      adminFlag = !!(adm.data && !adm.error);
+      if (!adm.error) adminFlag = !!adm.data;
     } catch (e) {
-      adminFlag = false;
+      // Transient error: keep prior cached flag until next check; RLS remains authoritative.
+    }
+    if (adminFlag !== prevAdmin) {
+      emit("onAuth", { event: "ADMIN_STATUS", user: user, profile: profile, isAdmin: adminFlag });
     }
     return profile;
   }
@@ -792,9 +1000,10 @@ var Cloud = (function () {
   }
 
   async function signInWithEmail(email) {
-    var sb = ensureClient();
-    if (!sb) return { ok: false, reason: "not-configured" };
+    if (!configured()) return { ok: false, reason: "not-configured" };
     if (typeof navigator !== "undefined" && navigator.onLine === false) return { ok: false, reason: "offline" };
+    var sb = await ensureClientReady();
+    if (!sb) return { ok: false, reason: "unavailable" };
     email = String(email || "").trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, reason: "invalid-email" };
     var sameAddress = lastOtp.email === email.toLowerCase();
@@ -818,9 +1027,10 @@ var Cloud = (function () {
   }
 
   async function verifyOtp(email, token) {
-    var sb = ensureClient();
-    if (!sb) return { ok: false, reason: "not-configured" };
+    if (!configured()) return { ok: false, reason: "not-configured" };
     if (typeof navigator !== "undefined" && navigator.onLine === false) return { ok: false, reason: "offline" };
+    var sb = await ensureClientReady();
+    if (!sb) return { ok: false, reason: "unavailable" };
     email = String(email || (typeof localStorage !== "undefined" ? localStorage.getItem("cloud_pending_email") : "") || "").trim();
     token = String(token || "").trim();
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, reason: "invalid-email" };
@@ -849,9 +1059,10 @@ var Cloud = (function () {
   }
 
   async function signInWithGoogle() {
-    var sb = ensureClient();
-    if (!sb) return { ok: false, reason: "not-configured" };
+    if (!configured()) return { ok: false, reason: "not-configured" };
     if (typeof navigator !== "undefined" && navigator.onLine === false) return { ok: false, reason: "offline" };
+    var sb = await ensureClientReady();
+    if (!sb) return { ok: false, reason: "unavailable" };
     try {
       var res = await withTimeout(sb.auth.signInWithOAuth({
         provider: "google",
@@ -878,9 +1089,10 @@ var Cloud = (function () {
   /* Native shells (Credential Manager) pass a Google ID token here.
      The TWA uses signInWithGoogle() instead — there is no JS bridge. */
   async function signInWithIdToken(token, nonce) {
-    var sb = ensureClient();
-    if (!sb) return { ok: false, reason: "not-configured" };
+    if (!configured()) return { ok: false, reason: "not-configured" };
     if (typeof navigator !== "undefined" && navigator.onLine === false) return { ok: false, reason: "offline" };
+    var sb = await ensureClientReady();
+    if (!sb) return { ok: false, reason: "unavailable" };
     token = String(token || "").trim();
     if (!token) return { ok: false, reason: "missing-token" };
     try {
@@ -905,8 +1117,17 @@ var Cloud = (function () {
   }
 
   async function signOut() {
+    if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
+    lastPushed = { uid: "", json: "" };
+    syncInFlight = null;
     var sb = ensureClient();
-    if (!sb) return { ok: true };
+    if (!sb) {
+      user = null;
+      profile = null;
+      adminFlag = false;
+      lastRevision = 0;
+      return { ok: true };
+    }
     await sb.auth.signOut();
     user = null;
     profile = null;
@@ -974,6 +1195,10 @@ var Cloud = (function () {
          read: the whole save blob used to come down with it on every push. */
       var peek = await withTimeout(sb.from("saves").select("revision")
         .eq("user_id", user.id).maybeSingle(), SYNC_TIMEOUT_MS);
+      if (peek.error) {
+        emit("onError", { message: "Could not check cloud progress." });
+        return { ok: false, reason: "unavailable" };
+      }
       var remoteRev = (peek.data && peek.data.revision) || 0;
       if (lastRevision > 0 && remoteRev > lastRevision) {
         return {
@@ -1011,7 +1236,15 @@ var Cloud = (function () {
     if (pushTimer) clearTimeout(pushTimer);
     pushTimer = setTimeout(function () {
       pushTimer = null;
-      pushSave(saveObj);
+      pushSave(saveObj).then(function (res) {
+        if (res && !res.ok && res.reason === "stale-revision") {
+          syncOnBoot(saveObj).then(function (synced) {
+            if (synced && synced.ok && synced.save && saveObj && typeof saveObj === "object") {
+              Object.assign(saveObj, synced.save);
+            }
+          });
+        }
+      });
     }, 1500);
   }
 
@@ -1034,25 +1267,53 @@ var Cloud = (function () {
     return out;
   }
 
-  async function syncOnBoot(localSave) {
-    if (!isSignedIn()) return { ok: false, reason: "signed-out", save: localSave };
-    setSyncing(true);
-    try {
-      var pulled = await pullSaveChecked();
-      if (!pulled.ok) return { ok: false, reason: "pull-failed", save: localSave };
-      var remote = pulled.data;
-      if (!remote || !remote.payload || !Object.keys(remote.payload).length) {
-        await pushSave(localSave);
-        return { ok: true, save: localSave, merged: false };
+  function hasPayload(row) {
+    return !!(row && row.payload && Object.keys(row.payload).length);
+  }
+  async function pushMergedWithRetry(merged) {
+    var pushed = await pushSave(merged);
+    if (pushed && !pushed.ok && pushed.reason === "stale-revision") {
+      var repull = await pullSaveChecked();
+      if (!repull.ok) return { ok: false, reason: "pull-failed", save: merged, merged: true };
+      if (hasPayload(repull.data)) {
+        merged = mergeSave(merged, repull.data.payload);
+        lastRevision = repull.data.revision || lastRevision;
       }
-      var merged = mergeSave(localSave, remote.payload);
-      lastRevision = remote.revision || lastRevision;
-      await pushSave(merged);
-      emit("onSync", { direction: "pull-merge", revision: lastRevision });
-      return { ok: true, save: merged, merged: true };
-    } finally {
-      setSyncing(false);
+      pushed = await pushSave(merged);
     }
+    if (!pushed || !pushed.ok) {
+      return { ok: false, reason: (pushed && pushed.reason) || "push-failed", save: merged, merged: true };
+    }
+    emit("onSync", { direction: "pull-merge", revision: lastRevision });
+    return { ok: true, save: merged, merged: true };
+  }
+
+  function syncOnBoot(localSave) {
+    if (!isSignedIn()) return Promise.resolve({ ok: false, reason: "signed-out", save: localSave });
+    if (syncInFlight) return syncInFlight;
+    var run = (async function () {
+      setSyncing(true);
+      try {
+        var pulled = await pullSaveChecked();
+        if (!pulled.ok) return { ok: false, reason: "pull-failed", save: localSave };
+        var remote = pulled.data;
+        if (!hasPayload(remote)) {
+          var initPush = await pushSave(localSave);
+          if (!initPush || !initPush.ok) {
+            return { ok: false, reason: (initPush && initPush.reason) || "push-failed", save: localSave, merged: false };
+          }
+          return { ok: true, save: localSave, merged: false };
+        }
+        var merged = mergeSave(localSave, remote.payload);
+        lastRevision = remote.revision || lastRevision;
+        return await pushMergedWithRetry(merged);
+      } finally {
+        setSyncing(false);
+        if (syncInFlight === run) syncInFlight = null;
+      }
+    })();
+    syncInFlight = run;
+    return run;
   }
 
   /* ----------------------- scores ----------------------- */
@@ -1060,15 +1321,26 @@ var Cloud = (function () {
   /* Server-trusted path: the submit-score Edge Function re-clamps and writes
      under the caller's own auth (see supabase/functions/). Board writes fail
      closed when the trusted path is unavailable; the local record remains. */
+  function edgeStatus(res) {
+    if (res && res.response && res.response.status) return res.response.status;
+    if (res && res.error && res.error.context && res.error.context.status) return res.error.context.status;
+    return 0;
+  }
+  function classifyEdgeCode(code) {
+    if (code === "rate-limited") return "rate-limited";
+    if (code === "auth") return "signed-out";
+    return "edge-error";
+  }
   function edgeRejectReason(res) {
-    if (res && res.error) {
-      var em = String((res.error && res.error.message) || (res.data && res.data.error) || "").toLowerCase();
-      if (/429|rate/.test(em) || (res.data && res.data.error === "rate-limited")) return "rate-limited";
-      return res.data && res.data.error === "auth" ? "signed-out" : "edge-error";
-    }
-    if (!(res && res.data && res.data.error)) return null;
-    if (res.data.error === "rate-limited") return "rate-limited";
-    if (res.data.error === "auth") return "signed-out";
+    var status = edgeStatus(res);
+    if (status === 429) return "rate-limited";
+    if (status === 401) return "signed-out";
+    var dataErr = res && res.data && res.data.error;
+    if (dataErr) return classifyEdgeCode(dataErr);
+    if (!res || !res.error) return null;
+    var em = String(res.error.message || "").toLowerCase();
+    if (/429|rate/.test(em)) return "rate-limited";
+    if (/401|unauthori|jwt|auth/.test(em)) return "signed-out";
     return "edge-error";
   }
   async function submitViaEdge(kind, payload) {
@@ -1139,8 +1411,11 @@ var Cloud = (function () {
     }
     /* No trusted write path is available; keep this local result intact. */
     lastSubmitVia = null;
-    emit("onError", { message: authNotice(edge.reason === "rate-limited" ? "rate-limited" : "trusted-submit-unavailable") });
-    return { ok: false, reason: edge.reason === "rate-limited" ? "rate-limited" : "trusted-submit-unavailable", via: "none" };
+    var dailyReason = edge.reason === "rate-limited" ? "rate-limited"
+      : edge.reason === "signed-out" ? "signed-out"
+      : "trusted-submit-unavailable";
+    emit("onError", { message: authNotice(dailyReason) });
+    return { ok: false, reason: dailyReason, via: "none" };
   }
 
   async function submitBlitzScore(row) {
@@ -1161,14 +1436,21 @@ var Cloud = (function () {
       return { ok: true, score: payload.score, via: "edge" };
     }
     lastSubmitVia = null;
-    emit("onError", { message: authNotice(edge.reason === "rate-limited" ? "rate-limited" : "trusted-submit-unavailable") });
-    return { ok: false, reason: edge.reason === "rate-limited" ? "rate-limited" : "trusted-submit-unavailable", via: "none" };
+    var blitzReason = edge.reason === "rate-limited" ? "rate-limited"
+      : edge.reason === "signed-out" ? "signed-out"
+      : "trusted-submit-unavailable";
+    emit("onError", { message: authNotice(blitzReason) });
+    return { ok: false, reason: blitzReason, via: "none" };
   }
 
   async function fetchDailyBoard(playDate, limit, translation) {
     lastBoardError = null;
-    var sb = ensureClient();
-    if (!sb) { lastBoardError = "not-configured"; return []; }
+    if (!configured()) { lastBoardError = "not-configured"; return []; }
+    var sb = await ensureClientReady();
+    if (!sb) {
+      lastBoardError = (typeof navigator !== "undefined" && navigator.onLine === false) ? "offline" : "load-failed";
+      return [];
+    }
     limit = limit || 20;
     var tr = translation || (typeof Edition !== "undefined" && Edition.getEdition ? Edition.getEdition() : "kjv");
     try {
@@ -1206,8 +1488,12 @@ var Cloud = (function () {
 
   async function fetchBlitzBoard(limit) {
     lastBoardError = null;
-    var sb = ensureClient();
-    if (!sb) { lastBoardError = "not-configured"; return []; }
+    if (!configured()) { lastBoardError = "not-configured"; return []; }
+    var sb = await ensureClientReady();
+    if (!sb) {
+      lastBoardError = (typeof navigator !== "undefined" && navigator.onLine === false) ? "offline" : "load-failed";
+      return [];
+    }
     limit = limit || 20;
     try {
       var res = await withTimeout(sb.from("blitz_scores")
@@ -1231,9 +1517,12 @@ var Cloud = (function () {
           mine: false
         };
       });
-      return (typeof Polish !== "undefined" && Polish.rankRows)
-        ? Polish.rankRows(rows)
-        : rows.map(function (r, i) { r.rank = i + 1; return r; });
+      /* Blitz breaks ties by survived_ms desc then created_at asc, matching fetchMyBlitzRank. */
+      return rows.map(function (r, i) {
+        r.rank = i + 1;
+        r.tied = false;
+        return r;
+      });
     } catch (e) {
       lastBoardError = (typeof navigator !== "undefined" && navigator.onLine === false) ? "offline" : "timeout";
       return [];
@@ -1276,18 +1565,20 @@ var Cloud = (function () {
         .eq("play_date", playDate)
         .eq("translation", tr)
         .gt("score", mine.data.score), 8000);
+      if (above.error || above.count == null) return null;
       var ties = await withTimeout(sb.from("daily_scores")
         .select("id", { count: "exact", head: true })
         .eq("play_date", playDate)
         .eq("translation", tr)
         .eq("score", mine.data.score), 8000);
+      if (ties.error) return null;
       var raw = (mine.data.profiles && mine.data.profiles.display_name) || "You";
       var name = (typeof Polish !== "undefined" && Polish.sanitizeDisplayName)
         ? (Polish.sanitizeDisplayName(raw) || "You") : String(raw).slice(0, 32);
       var tieCount = (ties.count != null) ? Number(ties.count) : 1;
       return {
         id: mine.data.id,
-        rank: ((above.count != null) ? Number(above.count) : 0) + 1,
+        rank: Number(above.count) + 1,
         tied: tieCount > 1,
         tieCount: tieCount,
         score: mine.data.score,
@@ -1314,19 +1605,21 @@ var Cloud = (function () {
         .maybeSingle(), 8000);
       if (mine.error || !mine.data) return null;
       var s = mine.data.score;
-      var ms = mine.data.survived_ms;
+      var ms = Number(mine.data.survived_ms) || 0;
       var at = mine.data.created_at;
+      var filter = "score.gt." + s + ",and(score.eq." + s + ",survived_ms.gt." + ms + ")";
+      if (at) filter += ",and(score.eq." + s + ",survived_ms.eq." + ms + ",created_at.lt.\"" + at + "\")";
       var above = await withTimeout(sb.from("blitz_scores")
         .select("id", { count: "exact", head: true })
-        .or("score.gt." + s +
-          ",and(score.eq." + s + ",survived_ms.gt." + ms + ")" +
-          ",and(score.eq." + s + ",survived_ms.eq." + ms + ",created_at.lt.\"" + at + "\")"), 8000);
+        .or(filter), 8000);
+      if (above.error || above.count == null) return null;
       var raw = (mine.data.profiles && mine.data.profiles.display_name) || "You";
       var name = (typeof Polish !== "undefined" && Polish.sanitizeDisplayName)
         ? (Polish.sanitizeDisplayName(raw) || "You") : String(raw).slice(0, 32);
       return {
         id: mine.data.id,
-        rank: ((above.count != null) ? Number(above.count) : 0) + 1,
+        rank: Number(above.count) + 1,
+        tied: false,
         score: mine.data.score,
         survived_ms: mine.data.survived_ms,
         diff: mine.data.diff,
@@ -1415,7 +1708,8 @@ var Cloud = (function () {
   /* The Tip Jar's numbers, typed in by the owner on admin.html and kept in the tip_jar table. Anyone may read
      them. Null when the cloud is off or the read fails, and the jar then shows its built-in numbers. */
   async function fetchTipJar() {
-    var sb = ensureClient();
+    if (!configured()) return null;
+    var sb = await ensureClientReady();
     if (!sb) return null;
     var res;
     try {

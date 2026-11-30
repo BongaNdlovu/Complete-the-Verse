@@ -13,7 +13,7 @@
       stale cache eviction. The page reloads when a new worker takes over.
    ================================================================== */
 
-const CACHE_VERSION = "ctv-v1.10.4";
+const CACHE_VERSION = "ctv-v1.10.5";
 const CACHE_NAME = "ctv-shell-" + CACHE_VERSION;
 /* Perf: the audio and media caches keep stable names — they are LRU-bounded
    and version-independent by design (see their trim caps below), so a deploy
@@ -247,8 +247,15 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
 
-  /* Audio Strategy: Runtime caching on first play with LRU eviction cap */
+  /* Never intercept cross-origin requests (Supabase API, weather, tiles, Turnstile):
+     let fetch handle them directly so offline API failures reject naturally instead
+     of returning a synthetic 504. */
+  if (url.origin !== self.location.origin) return;
+
+  /* Audio Strategy: Runtime caching on first play with LRU eviction cap.
+     Byte-range requests bypass the cache so WebKit/Safari seeking gets 206. */
   if (isAudio(url)) {
+    if (request.headers.get("range")) return;
     event.respondWith(
       caches.open(AUDIO_CACHE).then(async (cache) => {
         const cached = await cache.match(request);
@@ -256,8 +263,8 @@ self.addEventListener("fetch", (event) => {
         try {
           const response = await fetch(request);
           if (response && response.status === 200) {
-            cache.put(request, response.clone());
-            trimCache(AUDIO_CACHE, MAX_AUDIO_ENTRIES, MAX_AUDIO_BYTES);
+            await cache.put(request, response.clone());
+            await trimCache(AUDIO_CACHE, MAX_AUDIO_ENTRIES, MAX_AUDIO_BYTES);
           }
           return response;
         } catch (e) {
@@ -284,7 +291,8 @@ self.addEventListener("fetch", (event) => {
   /* Dynamic Media Strategy: Cache-first with LRU bounded eviction cap.
      Byte-range requests (video/audio seeks) bypass the cache: storing a
      206 partial would poison later full plays. */
-  if (isMedia(url) && !request.headers.get("range")) {
+  if (isMedia(url)) {
+    if (request.headers.get("range")) return;
     event.respondWith(
       caches.open(MEDIA_CACHE).then(async (cache) => {
         const cached = await cache.match(request);
@@ -294,8 +302,8 @@ self.addEventListener("fetch", (event) => {
           if (networkResponse && networkResponse.status === 200 && url.origin === self.location.origin) {
             const size = await responseBytes(networkResponse.clone());
             if (size && size > MAX_MEDIA_FILE_BYTES) return networkResponse;
-            cache.put(request, networkResponse.clone());
-            trimCache(MEDIA_CACHE, MAX_MEDIA_ENTRIES, MAX_MEDIA_BYTES);
+            await cache.put(request, networkResponse.clone());
+            await trimCache(MEDIA_CACHE, MAX_MEDIA_ENTRIES, MAX_MEDIA_BYTES);
           }
           return networkResponse;
         } catch (err) {
@@ -314,7 +322,7 @@ self.addEventListener("fetch", (event) => {
         const networkResponse = await fetch(request);
         if (networkResponse && networkResponse.status === 200 && url.origin === self.location.origin) {
           const cache = await caches.open(CACHE_NAME);
-          cache.put(request, networkResponse.clone());
+          await cache.put(request, networkResponse.clone());
         }
         return networkResponse;
       } catch (err) {

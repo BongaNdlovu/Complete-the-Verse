@@ -17,14 +17,68 @@
     el.classList.toggle("err", !!isErr);
   }
 
+  /* ---------- Turnstile captcha (optional, mirrors js/cloud.js) ---------- */
+  var turnstileLoading = null;
+  function loadTurnstile() {
+    if (typeof window === "undefined" || typeof document === "undefined" || !document.head) return Promise.resolve(null);
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    if (turnstileLoading) return turnstileLoading;
+    turnstileLoading = new Promise(function (resolve) {
+      var el = document.createElement("script");
+      el.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      el.async = true;
+      el.onload = function () { resolve(window.turnstile || null); };
+      el.onerror = function () { turnstileLoading = null; resolve(null); };
+      document.head.appendChild(el);
+    });
+    return turnstileLoading;
+  }
+  async function getCaptchaToken() {
+    var siteKey = (typeof CLOUD_CONFIG !== "undefined" && CLOUD_CONFIG && CLOUD_CONFIG.turnstileSiteKey) || "";
+    if (!siteKey) return "";
+    var turnstile = await loadTurnstile();
+    if (!turnstile) return null;
+    return new Promise(function (resolve) {
+      var container = $("auth-captcha") || document.body;
+      var host = document.createElement("div");
+      container.appendChild(host);
+      var widgetId = null;
+      var settled = false;
+      var timer = setTimeout(function () { finish(null); }, 20000);
+      function finish(token) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try { if (widgetId !== null) turnstile.remove(widgetId); } catch (e) {}
+        try { if (host.parentNode) host.parentNode.removeChild(host); } catch (e) {}
+        resolve(token);
+      }
+      try {
+        widgetId = turnstile.render(host, {
+          sitekey: siteKey,
+          appearance: "interaction-only",
+          callback: finish,
+          "error-callback": function () { finish(null); },
+          "expired-callback": function () { finish(null); }
+        });
+      } catch (e) {
+        finish(null);
+      }
+    });
+  }
+
   /* ---------- sign in ---------- */
   $("btn-magic").addEventListener("click", async function () {
     var email = $("email").value.trim();
     if (!email) return setStatus("auth-status", "Enter your email first.", true);
     setStatus("auth-status", "Sending the link…");
+    var token = await getCaptchaToken();
+    if (token === null) return setStatus("auth-status", "Could not verify captcha. Try again.", true);
+    var opts = { emailRedirectTo: window.location.origin + window.location.pathname };
+    if (token) opts.captchaToken = token;
     var res = await sb.auth.signInWithOtp({
       email: email,
-      options: { emailRedirectTo: window.location.origin + window.location.pathname }
+      options: opts
     });
     if (res.error) setStatus("auth-status", res.error.message, true);
     else setStatus("auth-status", "Link sent — open it from this same browser.", false);
@@ -33,7 +87,11 @@
     var email = $("email").value.trim(), password = $("password").value;
     if (!email || !password) return setStatus("auth-status", "Email and password, or use the email link.", true);
     setStatus("auth-status", "Signing in…");
-    var res = await sb.auth.signInWithPassword({ email: email, password: password });
+    var token = await getCaptchaToken();
+    if (token === null) return setStatus("auth-status", "Could not verify captcha. Try again.", true);
+    var payload = { email: email, password: password };
+    if (token) payload.options = { captchaToken: token };
+    var res = await sb.auth.signInWithPassword(payload);
     if (res.error) setStatus("auth-status", res.error.message, true);
   });
   $("btn-signout").addEventListener("click", async function () {
@@ -69,24 +127,31 @@
         renderBootstrap();
       }
       setStatus("publish-status", hint, true);
-      btn.disabled = false;
+      counters();
       return;
     }
+    var retireErr = null;
     if ($("n-retire").checked && ins.data && ins.data.id) {
-      await sb.from("site_notices").update({ active: false }).eq("active", true).neq("id", ins.data.id);
+      var ret = await sb.from("site_notices").update({ active: false }).eq("active", true).neq("id", ins.data.id);
+      if (ret && ret.error) retireErr = ret.error.message || "Could not retire previous announcements.";
     }
     $("n-title").value = "";
     $("n-body").value = "";
     counters();
-    setStatus("publish-status", "Published. Players will see the signal card at their next visit to the hall.");
+    if (retireErr) {
+      setStatus("publish-status", "Published, but retiring previous notices failed: " + retireErr, true);
+    } else {
+      setStatus("publish-status", "Published. Players will see the signal card at their next visit to the hall.");
+    }
     await refreshNotices();
-    btn.disabled = false;
+    counters();
   });
 
   /* ---------- tip jar ---------- */
   /* The numbers behind the menu's Tip Jar ring, kept by hand: type in what has really reached PayPal. */
   var TIP_MAX = 1000000;
   var tipSaved = null;
+  var tipDirty = false;
   function parseMoney(text) {
     var clean = String(text || "").trim().replace(/^\$/, "").replace(/,/g, "");
     if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
@@ -104,8 +169,9 @@
   }
   function tipFormEdited() {
     var form = tipForm();
-    $("btn-tip-save").disabled = !form.isChanged;
     var isEmpty = !$("tip-raised").value.trim() && !$("tip-goal").value.trim();
+    tipDirty = form.isChanged || (!form.isValid && !isEmpty);
+    $("btn-tip-save").disabled = !form.isChanged;
     if (!form.isValid && !isEmpty) setStatus("tip-status", "Use plain amounts such as 42 or 42.50. The goal must be at least 1.", true);
     else setStatus("tip-status", "");
   }
@@ -120,6 +186,10 @@
       return false;
     }
     tipSaved = { raised: Number(res.data.raised_usd), goal: Number(res.data.goal_usd) };
+    if (tipDirty) {
+      $("btn-tip-save").disabled = !tipForm().isChanged;
+      return true;
+    }
     $("tip-raised").value = tipSaved.raised.toFixed(2);
     $("tip-goal").value = tipSaved.goal.toFixed(2);
     $("btn-tip-save").disabled = true;
@@ -145,6 +215,7 @@
       btn.disabled = false;
       return;
     }
+    tipDirty = false;
     if (await refreshTipJar()) {
       setStatus("tip-status", "Saved. Players see " + money(form.raised) + " of " + money(form.goal) + " the next time the Tip Jar opens.");
     }
@@ -188,6 +259,7 @@
   function renderBootstrap(uid) {
     $("bootstrap-card").classList.remove("hidden");
     $("composer-card").classList.add("hidden");
+    $("tip-card").classList.add("hidden");
     $("list-card").classList.add("hidden");
     $("bootstrap-sql").textContent =
       "insert into public.site_admins (user_id)\n" +
