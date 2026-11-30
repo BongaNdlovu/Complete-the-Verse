@@ -649,6 +649,12 @@ var Atlas = (function () {
     terminatorLayer.bringToBack();
   }
 
+  function activePlaceSite() {
+    var place = (typeof Pilgrimage.place === "function" ? Pilgrimage.place(activeId) : Pilgrimage.site(activeId));
+    if (!place) return null;
+    return place.kind === "tablets" ? Pilgrimage.site(place.parent) : place;
+  }
+
   /* The night line moves about a quarter of a degree a minute, so
      redrawing every couple of minutes is plenty and costs nothing. */
   function startTerminatorClock() {
@@ -656,7 +662,7 @@ var Atlas = (function () {
     drawTerminator();
     termTimer = setInterval(function () {
       drawTerminator();
-      var s = Pilgrimage.site(activeId);
+      var s = activePlaceSite();
       if (s) applyLight(s);
     }, 120000);
   }
@@ -669,7 +675,7 @@ var Atlas = (function () {
     layers[key] = on === undefined ? !layers[key] : !!on;
 
     if (key === "routes") drawRoutes();
-    if (key === "empires") drawEmpire(Pilgrimage.site(activeId));
+    if (key === "empires") drawEmpire(activePlaceSite());
     if (key === "terminator") drawTerminator();
     if (key === "borders" && hasMap() && borderLayer) {
       if (layers.borders) borderLayer.addTo(map); else map.removeLayer(borderLayer);
@@ -735,6 +741,22 @@ var Atlas = (function () {
     if (size && (!size.x || !size.y)) fly = false;
     if (fly) map.flyTo(site.coords, zoom, { duration: opts.duration || 1.8, easeLinearity: .22 });
     else map.setView(site.coords, zoom, { animate: false });
+  }
+
+  function zoomIn() {
+    if (!hasMap()) return;
+    if (typeof map.zoomIn === "function") map.zoomIn(1, { animate: !reduced() });
+    else if (typeof map.setZoom === "function" && typeof map.getZoom === "function") {
+      map.setZoom(map.getZoom() + 1, { animate: !reduced() });
+    }
+  }
+
+  function zoomOut() {
+    if (!hasMap()) return;
+    if (typeof map.zoomOut === "function") map.zoomOut(1, { animate: !reduced() });
+    else if (typeof map.setZoom === "function" && typeof map.getZoom === "function") {
+      map.setZoom(map.getZoom() - 1, { animate: !reduced() });
+    }
   }
 
   function fitAll() {
@@ -931,6 +953,19 @@ var Atlas = (function () {
     var art = Artifacts.forSite(site.id);
     var store = (typeof SAVE !== "undefined" && SAVE.artifacts) ? SAVE.artifacts : null;
     if (art && store && Artifacts.isUnlocked(store, art.id)) {
+      var lvl = (typeof Meta !== "undefined" && Meta.levelInfo)
+        ? Meta.levelInfo(SAVE.xp || 0).level
+        : (typeof levelInfo === "function" ? levelInfo(SAVE.xp || 0).level : 1);
+      var unveiled = (typeof Meta === "undefined" || !Meta.relicUnveiled) ? true : Meta.relicUnveiled(art, lvl);
+      if (!unveiled) {
+        var reqRank = (typeof Meta !== "undefined" && Meta.rankFor)
+          ? Meta.rankFor(art.requiresRank)
+          : (typeof rankFor === "function" ? rankFor(art.requiresRank) : ("Rank " + art.requiresRank));
+        return '<div class="doss-relic dim"><span class="doss-relic-glyph">✦</span><div>' +
+          '<div class="doss-relic-tag">Relic veiled</div>' +
+          '<b>Veiled</b>' +
+          '<span>Reach ' + esc(reqRank) + ' to unveil</span></div></div>';
+      }
       var img = Artifacts.imagePath(art);
       return '<button type="button" class="doss-relic clickable" data-inspect-relic="' + esc(art.id) + '" style="width:100%;text-align:left;background:rgba(217,182,103,.08);border:1px solid rgba(217,182,103,.35);cursor:pointer;border-radius:4px;display:flex;align-items:center;gap:10px;padding:8px 10px;color:inherit;font:inherit">' +
         (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async">' : '<span class="doss-relic-glyph">✦</span>') +
@@ -1289,11 +1324,12 @@ var Atlas = (function () {
 
     var imgEl = $("jv-img");
     if (imgEl) {
-      imgEl.src = imgUrl;
+      var fallbackUrl = (vig && vig.fallback) ? vig.fallback : "assets/journey/ur.webp";
       imgEl.onerror = function () {
-        if (vig && vig.fallback) imgEl.src = vig.fallback;
-        else imgEl.src = "assets/journey/ur.webp";
+        imgEl.onerror = null;
+        if (fallbackUrl && fallbackUrl !== imgUrl) imgEl.src = fallbackUrl;
       };
+      imgEl.src = imgUrl;
     }
 
     fillJourneyVignetteCopy({ title: title, quote: quote, ref: ref, narrative: narrative, era: era, arcName: arcName });
@@ -1433,7 +1469,7 @@ var Atlas = (function () {
   return {
     mount: mount, unmount: unmount, refresh: refresh,
     setProgress: setProgress, on: on,
-    select: select, focus: focus, fitAll: fitAll,
+    select: select, focus: focus, zoomIn: zoomIn, zoomOut: zoomOut, fitAll: fitAll,
     celebrateUnlock: celebrateUnlock,
     openVignette: openJourneyVignette, closeVignette: closeJourneyVignette,
     setLayer: setLayer, layers: function () { return layers; },

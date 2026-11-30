@@ -22,14 +22,21 @@ var Cinematic = (function () {
   }
 
   /* ------------------------- WEB AUDIO SYNTH ------------------------- */
-  function getAudioCtx() {
-    if (typeof Snd !== "undefined" && Snd._ctx) return Snd._ctx;
+  function getAudioBus() {
+    if (typeof Snd !== "undefined" && typeof Snd.sfxBus === "function") {
+      return Snd.sfxBus();
+    }
+    if (typeof SAVE !== "undefined" && SAVE && SAVE.set) {
+      if (SAVE.set.sfxMute) return null;
+      var sfxLvl = SAVE.set.sfx == null ? 0.7 : +SAVE.set.sfx;
+      if (sfxLvl <= 0) return null;
+    }
     if (typeof window !== "undefined") {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (AC) {
         try {
           if (!Cinematic._ctx) Cinematic._ctx = new AC();
-          return Cinematic._ctx;
+          return { ctx: Cinematic._ctx, out: Cinematic._ctx.destination };
         } catch(e) {
           return null;
         }
@@ -39,8 +46,9 @@ var Cinematic = (function () {
   }
 
   function playSabbathChime() {
-    var ctx = getAudioCtx();
-    if (!ctx) return;
+    var bus = getAudioBus();
+    if (!bus || !bus.ctx || !bus.out) return;
+    var ctx = bus.ctx;
     try {
       if (ctx.state === "suspended") ctx.resume();
       var now = ctx.currentTime;
@@ -54,7 +62,7 @@ var Cinematic = (function () {
         gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.12 + 0.08);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + 2.8);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(bus.out);
         osc.start(now + idx * 0.12);
         osc.stop(now + idx * 0.12 + 3.0);
       });
@@ -62,8 +70,9 @@ var Cinematic = (function () {
   }
 
   function playExtinguishHiss() {
-    var ctx = getAudioCtx();
-    if (!ctx) return;
+    var bus = getAudioBus();
+    if (!bus || !bus.ctx || !bus.out) return;
+    var ctx = bus.ctx;
     try {
       if (ctx.state === "suspended") ctx.resume();
       var now = ctx.currentTime;
@@ -75,15 +84,16 @@ var Cinematic = (function () {
       gain.gain.setValueAtTime(0.22, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(bus.out);
       osc.start(now);
       osc.stop(now + 0.5);
     } catch (e) {}
   }
 
   function playStampChime(mult) {
-    var ctx = getAudioCtx();
-    if (!ctx) return;
+    var bus = getAudioBus();
+    if (!bus || !bus.ctx || !bus.out) return;
+    var ctx = bus.ctx;
     try {
       if (ctx.state === "suspended") ctx.resume();
       var now = ctx.currentTime;
@@ -96,7 +106,7 @@ var Cinematic = (function () {
       gain.gain.setValueAtTime(0.2, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(bus.out);
       osc.start(now);
       osc.stop(now + 0.55);
     } catch (e) {}

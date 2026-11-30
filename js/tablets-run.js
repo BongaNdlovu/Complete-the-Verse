@@ -392,11 +392,11 @@ function tabletsCarveKick(carve){
 function tabletsCarveBurst(carve){
   const slot = $("tablets-slot");
   if(R.tabletTutorial || tabletsReduced() || !slot || !slot.getBoundingClientRect) return;
-  const r = slot.getBoundingClientRect();
+  const p = tabletsFxCenter(slot.getBoundingClientRect());
   const n = carve.grade === "divine" ? 26 : (carve.grade === "clutch" ? 34 : 18);
   const color = TABLET_GRADE_COLORS[carve.grade] || TABLET_GRADE_COLORS.carved;
-  spawnTabletsSparks(r.left + r.width / 2, r.top + r.height / 2, n, color);
-  spawnTabletsRing(r.left + r.width / 2, r.top + r.height / 2, color);
+  spawnTabletsSparks(p.x, p.y, n, color);
+  spawnTabletsRing(p.x, p.y, color);
 }
 /* G2: the combo meter shows how far the next carve's combo climbs toward x5 (0 at x1, full at x5). */
 function tabletsComboFill(streak){
@@ -662,11 +662,9 @@ const TABLET_KEY_COLOR = "255,215,110";
 function tabletsKeySpark(){
   const slot = $("tablets-slot");
   if(R.tabletTutorial || tabletsReduced() || !slot || !slot.getBoundingClientRect) return;
-  const r = slot.getBoundingClientRect();
-  const x = r.left + r.width / 2;
-  const y = r.top + r.height / 2;
-  spawnTabletsSparks(x, y, TABLET_KEY_SPARKS, TABLET_KEY_COLOR);
-  spawnTabletsRing(x, y, TABLET_KEY_COLOR, 58, 1.6);
+  const p = tabletsFxCenter(slot.getBoundingClientRect());
+  spawnTabletsSparks(p.x, p.y, TABLET_KEY_SPARKS, TABLET_KEY_COLOR);
+  spawnTabletsRing(p.x, p.y, TABLET_KEY_COLOR, 58, 1.6);
 }
 /* K2: each typed letter pulses the slot with a gold glow; backspace stays
    quiet. Reduced motion skips it (the CSS sleeps too). */
@@ -800,9 +798,9 @@ function tabletsShowFracture(){
 /* Stone chips fall from the strike: dark grit and a few hot flecks (none under reduced motion). */
 function tabletsCrackChips(r){
   if(tabletsReduced() || !r) return;
-  const x = r.left + r.width / 2, y = r.top + r.height / 2;
-  spawnTabletsSparks(x, y, 16, "58,40,26");
-  spawnTabletsSparks(x, y, 8, "255,170,90");
+  const p = tabletsFxCenter(r);
+  spawnTabletsSparks(p.x, p.y, 16, "58,40,26");
+  spawnTabletsSparks(p.x, p.y, 8, "255,170,90");
 }
 function paintTabletsTablet(answer){
   const ch = tabletsChapter();
@@ -1042,14 +1040,15 @@ function tabletsMeasure(){
   tabletsLadderH = (ladder && ladder.clientHeight) || 0;
 }
 function paintTabletsPowers(){
+  const review = !!(R && R.tabletReviewing);
   const illum = $("tablets-illum");
   if(illum){
     const n = (R.powers && R.powers.illum) || 0;
     const lab = $("tablets-illum-n");
     if(lab) lab.textContent = String(n);
     else illum.textContent = "Illuminate ×" + n;
-    illum.disabled = n < 1;
-    illum.classList.toggle("spent", n < 1);
+    illum.disabled = review || n < 1;
+    illum.classList.toggle("spent", review || n < 1);
   }
   const winnow = $("tablets-winnow");
   if(winnow){
@@ -1057,16 +1056,16 @@ function paintTabletsPowers(){
     const lab = $("tablets-winnow-n");
     if(lab) lab.textContent = String(n);
     else winnow.textContent = "Winnow ×" + n;
-    winnow.disabled = n < 1;
-    winnow.classList.toggle("spent", n < 1);
+    winnow.disabled = review || n < 1;
+    winnow.classList.toggle("spent", review || n < 1);
   }
   const selah = $("tablets-selah");
   if(selah){
     const n = (R.powers && R.powers.selah) || 0;
     const lab = $("tablets-selah-n");
     if(lab) lab.textContent = String(n);
-    selah.disabled = n < 1 || (R.selahLeft || 0) > 0;
-    selah.classList.toggle("spent", n < 1);
+    selah.disabled = review || n < 1 || (R.selahLeft || 0) > 0;
+    selah.classList.toggle("spent", review || n < 1);
   }
   paintTabletsHintBtn();
   paintTabletsWard();
@@ -1220,7 +1219,7 @@ function tabletsTrueStone(){
 }
 /* FX3: the powers answer only while the run is live and no carve or miss is resolving. */
 function tabletsPowerReady(){
-  return !!R && !R.ended && !R.paused && R.mode === "tablets" && !R.tabletResolving;
+  return !!R && !R.ended && !R.paused && R.mode === "tablets" && !R.tabletResolving && !R.tabletReviewing;
 }
 function tabletsIlluminate(){
   if(!tabletsPowerReady()) return;
@@ -1324,11 +1323,31 @@ function setTabletsPaused(on){
   if(R.paused){
     paintTabletsPauseOpts();
     stopTabletsLoop();
+    if(R.tabletResolveTimer){
+      clearTimeout(R.tabletResolveTimer);
+      R.tabletResolveTimer = 0;
+      if(R.tabletPendingResolve){
+        R.tabletPendingResolve.remain = Math.max(0, (R.tabletResolveAt || 0) - Date.now());
+      }
+    }
   } else {
     stopTabletsLoop(); // FX2: resume restarts the loop, inside a resolve window too (one loop: stop first)
     R.tabletLast = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
     R.tabletRacing = true;
     if(typeof requestAnimationFrame === "function") R.tabletRaf = requestAnimationFrame(tabletsTick);
+    const pending = R.tabletPendingResolve;
+    if(pending && R.tabletResolving && pending.token === R.tabletRunToken){
+      const delay = Math.max(0, pending.remain || 0);
+      if(delay > 0){
+        R.tabletResolveAt = Date.now() + delay;
+        R.tabletResolveTimer = setTimeout(function(){
+          R.tabletResolveTimer = 0;
+          if(R && R.tabletRunToken === pending.token) tabletsFinishResolve(pending.ok);
+        }, delay);
+      } else {
+        tabletsFinishResolve(pending.ok);
+      }
+    }
   }
 }
 function toggleTabletsPause(){
@@ -1419,8 +1438,8 @@ function tabletsResolveMiss(){
   tabletsFlash("miss", false);
   const missedSlot = $("tablets-slot");
   if(missedSlot && missedSlot.getBoundingClientRect){
-    const r = missedSlot.getBoundingClientRect();
-    spawnTabletsSparks(r.left + r.width / 2, r.top + r.height / 2, 26, "255,77,61");
+    const p = tabletsFxCenter(missedSlot.getBoundingClientRect());
+    spawnTabletsSparks(p.x, p.y, 26, "255,77,61");
   }
   tabletsMissHaptic();
   const picked = tabletsStoneButtons().filter(function(b){ return b.classList && b.classList.contains("selected"); })[0];
@@ -1495,10 +1514,10 @@ function tabletsCelebrateRecharge(gained){
     setTimeout(function(){ try{ pill.remove(); }catch(e){} }, 1150);
     setTimeout(function(){ btn.classList.remove("recharging"); }, 950);
     if(slot && btn.getBoundingClientRect){
-      const s = slot.getBoundingClientRect();
-      const b = btn.getBoundingClientRect();
-      spawnTabletsBeam(s.left + s.width / 2, s.top + s.height / 2, b.left + b.width / 2, b.top + b.height / 2);
-      spawnTabletsSparks(b.left + b.width / 2, b.top + b.height / 2, 12);
+      const sp = tabletsFxCenter(slot.getBoundingClientRect());
+      const bp = tabletsFxCenter(btn.getBoundingClientRect());
+      spawnTabletsBeam(sp.x, sp.y, bp.x, bp.y);
+      spawnTabletsSparks(bp.x, bp.y, 12);
     }
   });
 }
@@ -1628,15 +1647,23 @@ function tabletsResolve(ok){
   if(!R || R.ended || R.paused || R.mode !== "tablets" || R.tabletResolving) return;
   R.tabletResolving = true;
   const token = R.tabletRunToken;
+  const delay = R.tabletReviewing
+    ? (ok ? tabletsHitHoldMs() : TABLET_REVIEW_TEACH_MS)
+    : (ok ? tabletsHitHoldMs() : 800);
+  if(R.tabletResolveTimer) clearTimeout(R.tabletResolveTimer);
+  R.tabletPendingResolve = { ok: ok, token: token, remain: delay };
+  R.tabletResolveAt = Date.now() + delay;
+  R.tabletResolveTimer = setTimeout(function(){
+    R.tabletResolveTimer = 0;
+    if(R && R.tabletRunToken === token) tabletsFinishResolve(ok);
+  }, delay);
   /* F4: the review round is practice. It counts no attempt, and a missed line stays up long enough to read the word. */
   if(R.tabletReviewing){
-    setTimeout(function(){ if(R.tabletRunToken === token) tabletsFinishResolve(ok); }, ok ? tabletsHitHoldMs() : TABLET_REVIEW_TEACH_MS);
     if(ok) tabletsResolveReviewHit();
     else tabletsResolveReviewMiss();
     return;
   }
   R.attempts = (R.attempts || 0) + 1;
-  setTimeout(function(){ if(R.tabletRunToken === token) tabletsFinishResolve(ok); }, ok ? tabletsHitHoldMs() : 800);
   if(!ok){ tabletsResolveMiss(); return; }
   tabletsResolveHit();
 }
@@ -1742,7 +1769,7 @@ function paintTabletsWard(){
    hint is not a typed carve, so it earns no typed bonus. */
 const TABLET_HINT_COST = 50;
 function tabletsHintReady(){
-  if(!R || R.tabletHintUsed || R.tabletTyped || R.tabletResolving) return false;
+  if(!R || R.tabletHintUsed || R.tabletTyped || R.tabletResolving || R.tabletReviewing) return false;
   return tabletsNeedWord().length > 1 && (R.favor || 0) >= TABLET_HINT_COST;
 }
 function tabletsHint(){
@@ -1796,6 +1823,13 @@ function tabletsChapterDone(){
 }
 function tabletsFinishResolve(ok){
   if(!R || R.ended || R.mode !== "tablets" || !R.tabletResolving) return;
+  if(R.paused){
+    if(R.tabletResolveTimer){ clearTimeout(R.tabletResolveTimer); R.tabletResolveTimer = 0; }
+    R.tabletPendingResolve = { ok: ok, token: R.tabletRunToken, remain: 0 };
+    return;
+  }
+  if(R.tabletResolveTimer){ clearTimeout(R.tabletResolveTimer); R.tabletResolveTimer = 0; }
+  R.tabletPendingResolve = null;
   R.tabletResolving = false;
   /* F4: in the review a missed line is shown, not retried: the review moves on either way. */
   if(!ok && !R.tabletReviewing){
@@ -2139,6 +2173,7 @@ function tabletsPowerKey(k){
 /* A wrong letter is ignored. It is not a miss. 1-6 pick a tablet; letters
    type the word; Backspace takes the last letter back. */
 function tabletsTypeKey(k){
+  if(!R || R.ended || R.paused || R.tabletResolving) return false;
   const blank = tabletsGapBlank();
   const need = tabletsNeedWord();
   const typed = (R && R.tabletTyped) || "";
@@ -2177,6 +2212,7 @@ function tabletsOnKey(e){
     if(k === "enter" || k === " "){ e.preventDefault(); setTabletsPaused(false); }
     return;
   }
+  if(R.tabletResolving) return;
   if(tabletsPowerKey(k)){ e.preventDefault(); return; }
   const n = parseInt(e.key, 10);
   if(n >= 1 && n <= 6){
@@ -2230,7 +2266,8 @@ function tabletsIgniteFreeze(){
   tabletsPlayGoldChime();
   const slot = $("tablets-slot");
   const r = (slot && slot.getBoundingClientRect) ? slot.getBoundingClientRect() : null;
-  spawnTabletsSparks(r ? r.left + r.width / 2 : 0, r ? r.top + r.height / 2 : 0, 24, "170,220,255");
+  const p = r ? tabletsFxCenter(r) : { x: 0, y: 0 };
+  spawnTabletsSparks(p.x, p.y, 24, "170,220,255");
   if(typeof Director !== "undefined" && Director.speak) Director.speak("Freeze. The sand stands still.", true);
   paintTabletsFreeze();
   paintTabletsHud();
@@ -2354,6 +2391,19 @@ function tabletsFxMakeEmber(randomY){
     max: 180 + Math.random() * 140
   };
 }
+function tabletsFxOrigin(){
+  const host = tabletsFx.canvas || $("tablets-fx") || $("tablets-stage");
+  if(host && host.getBoundingClientRect){
+    const r = host.getBoundingClientRect();
+    return { left: r.left || 0, top: r.top || 0 };
+  }
+  return { left: 0, top: 0 };
+}
+function tabletsFxCenter(rect){
+  if(!rect) return { x: 0, y: 0 };
+  const o = tabletsFxOrigin();
+  return { x: rect.left + rect.width / 2 - o.left, y: rect.top + rect.height / 2 - o.top };
+}
 function spawnTabletsSparks(x, y, count, color){
   if(!tabletsFx.ctx || tabletsReduced()) return;
   const n = count || 16;
@@ -2467,17 +2517,19 @@ function tabletsFlyWord(fromBtn, toSlot, text, done){
   const sy = start.top + start.height / 2;
   const tx = target.left + target.width / 2;
   const ty = target.top + target.height / 2;
+  const sp = tabletsFxCenter(start);
+  const tp = tabletsFxCenter(target);
   const flyer = document.createElement("div");
   flyer.className = "tablets-flying-word";
   flyer.textContent = text;
   flyer.style.transform = "translate3d(" + sx + "px," + sy + "px,0) translate(-50%,-50%) scale(1)";
   document.body.appendChild(flyer);
-  spawnTabletsSparks(sx, sy, 10);
+  spawnTabletsSparks(sp.x, sp.y, 10);
   requestAnimationFrame(function(){
     flyer.style.transform = "translate3d(" + tx + "px," + ty + "px,0) translate(-50%,-50%) scale(1.15)";
   });
   setTimeout(function(){
-    spawnTabletsSparks(tx, ty, 16);
+    spawnTabletsSparks(tp.x, tp.y, 16);
     try{ flyer.remove(); }catch(e){}
   }, 460);
 }

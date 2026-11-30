@@ -1065,8 +1065,8 @@ function wireAtlas(){
   if(toggle && rail) toggle.addEventListener("click", ()=>{ Snd.ui(); rail.classList.toggle("hidden"); });
 
   const zin = $("atlas-zin"), zout = $("atlas-zout"), zfit = $("atlas-zfit");
-  if(zin)  zin.addEventListener("click",  ()=>{ Snd.ui(); if(Atlas.hasMap()) Atlas.focus(Atlas.activeSite()?Atlas.activeSite().id:null,{zoom:9}); });
-  if(zout) zout.addEventListener("click", ()=>{ Snd.ui(); if(Atlas.hasMap()) Atlas.focus(Atlas.activeSite()?Atlas.activeSite().id:null,{zoom:6}); });
+  if(zin)  zin.addEventListener("click",  ()=>{ Snd.ui(); if(Atlas.zoomIn) Atlas.zoomIn(); });
+  if(zout) zout.addEventListener("click", ()=>{ Snd.ui(); if(Atlas.zoomOut) Atlas.zoomOut(); });
   if(zfit) zfit.addEventListener("click", ()=>{ Snd.ui(); Atlas.fitAll(); });
 
   // On a phone the rail covers the map, so it starts out of the way.
@@ -1174,11 +1174,19 @@ function fillSiteBriefHero(siteId, vig){
   const heroWrap = $("sb-hero-media");
   const heroImg = $("sb-hero-img");
   if(heroWrap && heroImg && vig && vig.image){
-    heroImg.src = vig.image;
     heroImg.onerror = function(){
-      if(vig.fallback) heroImg.src = vig.fallback;
-      else heroWrap.style.display = "none";
+      heroImg.onerror = null;
+      if(vig.fallback && vig.fallback !== vig.image){
+        heroImg.onerror = function(){
+          heroImg.onerror = null;
+          heroWrap.style.display = "none";
+        };
+        heroImg.src = vig.fallback;
+      } else {
+        heroWrap.style.display = "none";
+      }
     };
+    heroImg.src = vig.image;
     heroWrap.style.display = "block";
   } else if(heroWrap){
     heroWrap.style.display = "none";
@@ -1625,6 +1633,32 @@ function withSiteNotice(next){
   else next();
 }
 function enterCoffeePath(){
+  function continuePath(){
+    if(typeof window !== "undefined" && window._saveCorruptPending){
+      window._saveCorruptPending = false;
+      presentSaveCorrupt(enterCoffeePath);
+      return;
+    }
+    if(typeof markFunnel === "function") markFunnel("boot");
+    if(typeof Cloud !== "undefined" && Cloud.configured && Cloud.configured() && Cloud.isReady && !Cloud.isReady() && Cloud.whenReady){
+      Cloud.whenReady().then(function(){
+        if(currentView === "boot" || currentView === "signin" || currentView === "intro"){
+          enterCoffeePath();
+        }
+      });
+      return;
+    }
+    if(holdForSignIn()){
+      go("signin");
+      paintSignIn();
+      return;
+    }
+    if(currentView === "signin"){
+      leaveSignInThen(function(){ withSiteNotice(function(){ enterHallAfterAuth(true); }); });
+      return;
+    }
+    withSiteNotice(function(){ enterHallAfterAuth(false); });
+  }
   /* Nothing re-applied a saved translation after a reload, so KJV text came
      back wearing an NKJV label. activateEdition is idempotent; first-time
      players (no translation chosen) never get here before the picker. */
@@ -1632,35 +1666,17 @@ function enterCoffeePath(){
     /* The page writes the NKJV pack only when the save said nkjv at boot. A
        cloud save that switched this device to nkjv after boot finds the pack
        missing, and activating an empty store left KJV text under an NKJV
-       label — fetch the pack first. */
+       label — fetch the pack first, then continue entering the hall. */
     if(typeof NKJV_VERSES === "undefined" && typeof Edition.ensureNkjvData === "function"){
-      Edition.ensureNkjvData(function(){ Edition.activateEdition("nkjv"); });
-    } else Edition.activateEdition("nkjv");
+      Edition.ensureNkjvData(function(){
+        if(SAVE && SAVE.set && SAVE.set.translation === "nkjv") Edition.activateEdition("nkjv");
+        continuePath();
+      });
+      return;
+    }
+    Edition.activateEdition("nkjv");
   }
-  if(typeof window !== "undefined" && window._saveCorruptPending){
-    window._saveCorruptPending = false;
-    presentSaveCorrupt(enterCoffeePath);
-    return;
-  }
-  if(typeof markFunnel === "function") markFunnel("boot");
-  if(typeof Cloud !== "undefined" && Cloud.configured && Cloud.configured() && Cloud.isReady && !Cloud.isReady() && Cloud.whenReady){
-    Cloud.whenReady().then(function(){
-      if(currentView === "boot" || currentView === "signin" || currentView === "intro"){
-        enterCoffeePath();
-      }
-    });
-    return;
-  }
-  if(holdForSignIn()){
-    go("signin");
-    paintSignIn();
-    return;
-  }
-  if(currentView === "signin"){
-    leaveSignInThen(function(){ withSiteNotice(function(){ enterHallAfterAuth(true); }); });
-    return;
-  }
-  withSiteNotice(function(){ enterHallAfterAuth(false); });
+  continuePath();
 }
 function openAfterBoot(){
   const goOn = function(){

@@ -65,7 +65,7 @@ const Snd = (function(){
                      ignite:0.62, odReady:0.7, lampThud:0.78, lampCrackle:0.6, stamp:0.55,
                      act:0.72, seal:0.62, level:0.68, death:0.78, victory:0.74,
                      ui:0.45, tick:0.5, tickCrit:0.58, carve:0.62, shatter:0.7 };
-  let voiceHold=null, pendingVoice=null, rainAudio=null, rainWired=false, rainRequested=false;
+  let voiceHold=null, pendingVoice=null, voiceToken=0, rainAudio=null, rainWired=false, rainRequested=false;
   function musicOut(){
     const set = (typeof SAVE!=="undefined" && SAVE.set) ? SAVE.set : null;
     if(!set) return 0.45;
@@ -229,42 +229,71 @@ const Snd = (function(){
       return null;
     }
   }
-  function attemptVoice(src, duckMs, onFail, onEnded){
-    function notifyVoiceFailure(){
-      if(!onFail) return;
-      setTimeout(function(){
-        /* A newer prompt owns the channel; do not let an older rejected
-           promise speak over it. */
-        if(pendingVoice && pendingVoice.src===src && !voiceHold) onFail();
-      }, 0);
+  function attemptVoice(src, duckMs, onFail, onEnded, retried){
+    const myToken = ++voiceToken;
+    let settled = false;
+    function finishEnded(){
+      if(settled) return;
+      settled = true;
+      if(onEnded) onEnded();
     }
+    function notifyVoiceFailure(){
+      if(settled) return;
+      settled = true;
+      if(onFail){
+        setTimeout(function(){
+          /* A newer prompt owns the channel; do not let an older rejected
+             promise speak over it. */
+          if(voiceToken === myToken && !voiceHold) onFail();
+        }, 0);
+      } else if(onEnded){
+        setTimeout(function(){
+          if(voiceToken === myToken && !voiceHold) onEnded();
+        }, 0);
+      }
+    }
+    function handlePlayReject(err){
+      if(voiceHold === a) voiceHold = null;
+      const autoplayBlocked = !err || err.name === "NotAllowedError";
+      /* If the caller provided a fallback (TTS / Beat advance), hand off once
+         and never leave the clip queued in pendingVoice. Otherwise, retry an
+         autoplay block at most once on Snd.unlock(), preserving onEnded. */
+      if(!onFail && !retried && autoplayBlocked && voiceToken === myToken){
+        pendingVoice = { src:src, duckMs:duckMs, onFail:null, onEnded:onEnded, token:myToken };
+        return;
+      }
+      if(pendingVoice && pendingVoice.token === myToken) pendingVoice = null;
+      notifyVoiceFailure();
+    }
+    let a = null;
     try{
       if(voiceHold){
         try{ voiceHold.pause(); voiceHold.currentTime=0; }catch(e){}
         voiceHold=null;
       }
-      const a=voiceElement(src);
+      a=voiceElement(src);
       a.preload="metadata";
       a.volume=sfxOut();
       voiceHold=a;
       if(avail) duckMusic(0.2, duckMs==null?2400:duckMs);
-      const p=a.play();
-      if(p&&p.catch) p.catch(function(){
-        if(voiceHold===a) voiceHold=null;
-        pendingVoice={src:src,duckMs:duckMs,onFail:onFail};
-        /* Let Director finish cancelling any already-speaking line before
-           the fallback starts; otherwise the fallback is cancelled too. */
-        notifyVoiceFailure();
-      });
       a._ctvEnded = function(){
         if(voiceHold===a) voiceHold=null;
-        if(onEnded) onEnded();
+        if(pendingVoice && pendingVoice.token === myToken) pendingVoice = null;
+        finishEnded();
       };
-      a.addEventListener("ended", a._ctvEnded);
+      a._ctvError = function(){
+        if(voiceHold===a) voiceHold=null;
+        if(pendingVoice && pendingVoice.token === myToken) pendingVoice = null;
+        notifyVoiceFailure();
+      };
+      a.addEventListener("ended", a._ctvEnded, { once:true });
+      a.addEventListener("error", a._ctvError, { once:true });
+      const p=a.play();
+      if(p&&p.catch) p.catch(handlePlayReject);
       return true;
     }catch(e){
-      pendingVoice={src:src,duckMs:duckMs,onFail:onFail};
-      notifyVoiceFailure();
+      if(voiceHold===a) voiceHold=null;
+      handlePlayReject(e);
       return false;
     }
   }
@@ -277,9 +306,10 @@ const Snd = (function(){
       return false;
     }
     pendingVoice=null;
-    return attemptVoice(src, duckMs, onFail, onEnded);
+    return attemptVoice(src, duckMs, onFail, onEnded, false);
   }
   function stopVoice(){
+    voiceToken++;
     pendingVoice=null;
     if(!voiceHold) return;
     try{ voiceHold.pause(); voiceHold.currentTime=0; }catch(e){}
@@ -392,10 +422,11 @@ const Snd = (function(){
       init();
       if(ctx && ctx.state==="suspended") ctx.resume();
       if(TRACKS[bed]) playTrack(bed);
+      if(rainRequested) setRain(true);
       if(pendingVoice){
         const next=pendingVoice;
         pendingVoice=null;
-        attemptVoice(next.src, next.duckMs, next.onFail);
+        attemptVoice(next.src, next.duckMs, next.onFail, next.onEnded, true);
       }
     },
     setMusic(v){

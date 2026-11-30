@@ -107,13 +107,21 @@ var Messages = (function () {
     }, 11000);
   }
 
+  function mountHost(html) {
+    var existing = document.getElementById("msg-host");
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+    var host = document.createElement("div");
+    host.id = "msg-host";
+    host.innerHTML = html;
+    document.body.appendChild(host);
+    return host;
+  }
+
   function showLocal(force) {
     var m = nextLocalMessage();
     if (!m) return false;
-    var host = document.createElement("div");
-    host.id = "msg-host";
-    host.innerHTML = cardHtml(m, true);
-    document.body.appendChild(host);
+    sessionShown = true;
+    var host = mountHost(cardHtml(m, true));
     present(host, m, { onAck: function () { markLocalSeen(m.id); } });
     return true;
   }
@@ -126,15 +134,12 @@ var Messages = (function () {
     if (typeof Cloud !== "undefined" && Cloud.configured && Cloud.configured() &&
         typeof Cloud.fetchSiteNotices === "function" &&
         typeof getNoticeState === "function") {
+      sessionShown = true;
       return Cloud.fetchSiteNotices(5).then(function (rows) {
         if (!rows) return showLocal(force);
         var m = pickUnread(rows, getNoticeState);
         if (!m) return showLocal(force);
-        sessionShown = true;
-        var host = document.createElement("div");
-        host.id = "msg-host";
-        host.innerHTML = cardHtml(m, false);
-        document.body.appendChild(host);
+        var host = mountHost(cardHtml(m, false));
         present(host, m, {
           onAck: function () {
             if (typeof markNoticeRead === "function") markNoticeRead(m.id);
