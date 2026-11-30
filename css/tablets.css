@@ -993,6 +993,7 @@ body.reduced #v-tablets .tablets-slot.glow,body.motion-calm #v-tablets .tablets-
   #v-tablets .tablets-freeze.tablets-relic .tablets-freeze-track{display:block}
   #v-tablets .tablets-freeze em{grid-column:3}
   #v-tablets .tablets-tray-tools .tablets-relic-effect,#v-tablets .tablets-tray-tools .tablets-hotkey{display:none}
+  #v-tablets .tablets-keys-hint{display:none}
   /* The lines run full width on a phone and start at the left, so The Threshold's tag moves to the right edge. */
   #v-tablets .tablets-entry-tag{left:auto;right:10px}
 }

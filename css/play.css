@@ -841,7 +841,7 @@ body.reduced.biblical-thriller #v-menu:before,
 body.reduced.biblical-thriller #v-brief:before,
 body.reduced.biblical-thriller #v-act:before,
 body.reduced.biblical-thriller #v-results:before,
-body.reduced .biblical-thriller .verse-stage:after{animation:none}
+body.reduced.biblical-thriller .verse-stage:after{animation:none}
 body.quality-balanced .ans.sel,
 body.quality-low .ans.sel,
 body.quality-balanced .confirm-answer:not(:disabled),
