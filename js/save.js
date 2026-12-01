@@ -94,13 +94,24 @@ function mergeTabletsSave(s){
 
 function mergeBestSave(s){
   const mergedBest = Object.assign({}, DEFAULT_SAVE.best, s.best||{});
-  mergedBest.dailyByEdition = Object.assign({kjv: (s && s.best && s.best.daily) || 0, nkjv: 0}, (s && s.best && s.best.dailyByEdition) || {});
+  const tr = (s && s.set && s.set.translation === "nkjv") ? "nkjv" : "kjv";
+  const defaultDailyByEd = tr === "nkjv"
+    ? {kjv: 0, nkjv: (s && s.best && s.best.daily) || 0}
+    : {kjv: (s && s.best && s.best.daily) || 0, nkjv: 0};
+  mergedBest.dailyByEdition = Object.assign(defaultDailyByEd, (s && s.best && s.best.dailyByEdition) || {});
   return mergedBest;
 }
 
 /* Only a pending daily that still carries its run numbers is kept. */
 function normalizePendingDaily(v){
   return (v && v.payload) ? v : null;
+}
+
+function defaultDailyByEdition(s, tr){
+  const cur = (s && s.daily) || {date:"", score:0};
+  const empty = {date:"", score:0};
+  const base = tr === "nkjv" ? {kjv:empty, nkjv:cur} : {kjv:cur, nkjv:empty};
+  return Object.assign(base, (s && s.dailyByEdition) || {});
 }
 
 function mergeLoadedSave(s){
@@ -110,13 +121,14 @@ function mergeLoadedSave(s){
   }
   const mergedSet = Object.assign({}, DEFAULT_SAVE.set, (s && s.set) || {});
   mergedSet.noticeBox = mergeNoticeBoxSave(s);
+  const tr = mergedSet.translation === "nkjv" ? "nkjv" : "kjv";
   return Object.assign(JSON.parse(JSON.stringify(DEFAULT_SAVE)), s, {
     v:3,
     best:mergeBestSave(s),
     life:Object.assign({}, DEFAULT_SAVE.life, s.life||{}),
     set:mergedSet,
     daily:Object.assign({}, DEFAULT_SAVE.daily, s.daily||{}),
-    dailyByEdition:Object.assign({kjv:(s && s.daily)||{date:"",score:0}, nkjv:{date:"",score:0}}, (s && s.dailyByEdition)||{}),
+    dailyByEdition:defaultDailyByEdition(s, tr),
     dailyStreak:Object.assign({count:0, lastDate:"", best:0, celebrated:0}, s.dailyStreak||{}),
     messagesSeen: Array.isArray(s.messagesSeen) ? s.messagesSeen.slice() : [],
     pendingDaily: normalizePendingDaily(s.pendingDaily),
@@ -198,6 +210,30 @@ function applyEdition(save, key){
   }
   save.set.translation = key;
 }
+function hasTabletProgress(rec){
+  return !!(rec && (rec.best || rec.held || (rec.missed && rec.missed.length)));
+}
+function salvageOtherEdition(cur, fresh, active, other){
+  const tabs = (cur && cur.tablets) || {};
+  Object.keys(tabs).forEach(function(id){
+    const isNkjvKey = id.indexOf("nkjv~") === 0;
+    if(active === "kjv"){
+      if(!isNkjvKey) return;
+      fresh.tablets[id] = tabs[id];
+      delete tabs[id];
+    } else if(!isNkjvKey){
+      if(hasTabletProgress(tabs[id])) fresh.tablets[id] = tabs[id];
+      delete tabs[id];
+    }
+  });
+  const od = cur && cur.dailyByEdition && cur.dailyByEdition[other];
+  if(od && (od.date || od.score)) fresh.daily = od;
+  const ob = cur && cur.best && cur.best.dailyByEdition && cur.best.dailyByEdition[other];
+  if(ob){
+    fresh.best.daily = ob;
+    if(fresh.best.dailyByEdition) fresh.best.dailyByEdition[other] = ob;
+  }
+}
 function ensureEditions(save){
   if(!save) return;
   if(save.editions && save.editions.kjv && save.editions.nkjv){
@@ -206,23 +242,14 @@ function ensureEditions(save){
   }
   if(!save.set) save.set = {};
   const active = editionKeyOf(save);
-  save.set.translation = "kjv";
+  const other = active === "nkjv" ? "kjv" : "nkjv";
+  const hadOther = !!(save.editions && save.editions[other]);
   snapshotEdition(save);
-  const nkjv = freshEdition();
-  const tabs = (save.editions.kjv && save.editions.kjv.tablets) || {};
-  Object.keys(tabs).forEach(function(id){
-    if(id.indexOf("nkjv~") !== 0) return;
-    nkjv.tablets[id] = tabs[id];
-    delete tabs[id];
-  });
-  const nd = save.editions.kjv.dailyByEdition && save.editions.kjv.dailyByEdition.nkjv;
-  if(nd && (nd.date || nd.score)) nkjv.daily = nd;
-  const nb = save.editions.kjv.best && save.editions.kjv.best.dailyByEdition && save.editions.kjv.best.dailyByEdition.nkjv;
-  if(nb){
-    nkjv.best.daily = nb;
-    if(nkjv.best.dailyByEdition) nkjv.best.dailyByEdition.nkjv = nb;
+  if(!hadOther){
+    const fresh = freshEdition();
+    salvageOtherEdition(save.editions[active], fresh, active, other);
+    save.editions[other] = fresh;
   }
-  save.editions.nkjv = nkjv;
   save.set.translation = active;
   applyEdition(save, active);
 }

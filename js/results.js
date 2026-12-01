@@ -38,10 +38,11 @@ function endRunBankRelay(reason){
 }
 
 function endRunRefundUnspentSite(){
-  if(!(R.mode==="pilgrimage" || R.mode==="pilgrim-recall")) return;
+  if(!(R.mode==="pilgrimage" || R.mode==="pilgrim-recall" || R.mode==="relay")) return;
   if(R.attempts !== 0 || !R.siteCommitted || !SAVE.pilgrim || !Array.isArray(SAVE.pilgrim.usedIds)) return;
   const unspent = R.siteCommitted;
   SAVE.pilgrim.usedIds = SAVE.pilgrim.usedIds.filter(function(id){ return !unspent[id]; });
+  R.siteCommitted = {};
 }
 
 function maybeQueuePendingUnlock(road, siteCleared){
@@ -197,6 +198,7 @@ function endRunCloudSubmit(dailyRecorded, isPilgrim, siteCleared, total, acc, su
       reason: reason
     };
     SAVE.pendingDaily = { date: todayKey(), payload: dailyPayload, tries: 0 };
+    if(R.dailyKey) SAVE.pendingDaily.date = R.dailyKey;
     if(typeof persist === "function") persist();
     trackBoardSubmit(Cloud.submitDailyScore(dailyPayload).then(function(res){
       if(res && res.ok && SAVE.pendingDaily){
@@ -445,7 +447,9 @@ function endRun(reason){
   clearSequence();
   hideSiteQuote();
   if(typeof stopFriendRacePolling === "function") stopFriendRacePolling();
-  document.body.classList.remove("setpiece-active","overdrive","pressure-3","pressure-5","pressure-7","retreat","mode-team","team-white","team-blue","mode-tablets");
+  document.body.classList.remove("setpiece-active","overdrive","ember-ride","pressure-3","pressure-5","pressure-7","retreat","mode-team","team-white","team-blue","mode-beat","beat-cinema","beat-fx-wind","beat-fx-breath","beat-fx-run","mode-tablets","onboarding");
+  const tgEnd = $("tutorial-guide");
+  if(tgEnd) tgEnd.hidden = true;
   R.setpiece=null;
   const ctx = endRunContext(reason);
   if(reason==="death" || reason==="abandon"){ Snd.death(); Backdrop.hit("death"); }
@@ -931,7 +935,7 @@ function renderResultsRetryReview(o){
     const showRetry = isPilgrim && !o.siteCleared && R.siteId;
     retryBtn.style.display = showRetry ? "" : "none";
     if(showRetry){
-      retryBtn.onclick = ()=>{ Snd.unlock(); Snd.ui(); pendingSiteId = R.siteId; startRun("pilgrimage", R.diff.key); };
+      retryBtn.onclick = ()=>{ Snd.unlock(); Snd.ui(); pendingSiteId = R.siteId; startRun(R.mode, R.diff.key); };
     }
   }
   const reviewMissedBtn = $("res-review-missed");
@@ -1157,20 +1161,25 @@ function fillTabletsLocalBoard(el){
   if(!el || typeof Tablets === "undefined") return;
   const pack = (typeof SAVE !== "undefined" && SAVE.tablets) || {};
   const cur = (typeof R !== "undefined" && R && R.tabletChapter) || "";
+  const keyOf = function(id){ return Tablets.editionKey ? Tablets.editionKey(id) : id; };
+  const recOf = function(id){ return pack[keyOf(id)]; };
   const rows = (Tablets.chapters || []).filter(function(ch){
-    return !ch.tutorial && pack[ch.id] && (pack[ch.id].best || pack[ch.id].held);
+    const rec = recOf(ch.id);
+    return !ch.tutorial && rec && (rec.best || rec.held);
   }).sort(function(a, b){
-    return (pack[b.id].best || 0) - (pack[a.id].best || 0);
+    const rb = recOf(b.id), ra = recOf(a.id);
+    return ((rb && rb.best) || 0) - ((ra && ra.best) || 0);
   }).slice(0, 8);
   if(!rows.length) return;
   el.style.display = "";
   el.innerHTML = '<div class="mtitle">The Hold · local</div>' + rows.map(function(ch, i){
+    const rec = recOf(ch.id) || {};
     return boardRowHtml({
       rank: i + 1,
       name: ch.name,
       mine: ch.id === cur,
-      score: pack[ch.id].best || 0
-    }, (pack[ch.id].best || 0) + "%");
+      score: rec.best || 0
+    }, (rec.best || 0) + "%");
   }).join("");
 }
 /* Shown under the board while this run's score has not reached it. */
@@ -1184,6 +1193,11 @@ function bindPendingDailyResend(el, trustTag){
   const resend = $("resend-daily");
   if(!resend) return;
   resend.addEventListener("click", async function(){
+    if(!SAVE.pendingDaily || !SAVE.pendingDaily.payload){
+      toast("Daily score already sent");
+      if(typeof Cloud !== "undefined" && Cloud.fetchDailyBoard) fillResultsDailyBoard(el, trustTag);
+      return;
+    }
     resend.disabled = true;
     resend.textContent = "Sending…";
     const res = await Cloud.submitDailyScore(SAVE.pendingDaily.payload);

@@ -124,12 +124,17 @@ function fillBlank(val, btn){
   const spanIdx = st.idx;
   st.idx++;
   R.setpiece.remaining = st.p.blanks.length - st.idx;
-  afterRun(ok ? 700 : 1000, ()=>{
+  function stepBlank(){
     if(R.passage!==st) return;
+    if(R.paused){
+      afterRun(120, stepBlank);
+      return;
+    }
     R.locked = false;
     if(st.idx >= st.p.blanks.length) resolvePassage();
     else renderBlankOptions();
-  });
+  }
+  afterRun(ok ? 700 : 1000, stepBlank);
   const verse = $("verse");
   const span = verse && verse.querySelectorAll(".pblank")[spanIdx];
   if(span){
@@ -364,6 +369,9 @@ function finishSequence(o){
     Director.callout(SetPieces.label()+" restored");
     setMult(true); Director.momentum(true);
   } else {
+    const wasRiding = !!(R.overdriveRide && typeof inOverdrive === "function" && inOverdrive());
+    R.overdriveRide = false;
+    if(typeof document !== "undefined" && document.body) document.body.classList.remove("ember-ride");
     if(typeof reactAbraham === "function") reactAbraham(false);
     R.streak = 0; setMult();
     const passage = PASSAGES.find(p=>p.id===o.id);
@@ -373,7 +381,7 @@ function finishSequence(o){
     }
     Director.momentum(false); Snd.wrong();
     Director.callout(o.right ? o.right+" of "+o.total+" restored" : "The passage is lost");
-    loseLife();
+    loseLife(wasRiding ? 2 : 1);
   }
 }
 

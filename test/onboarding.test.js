@@ -32,7 +32,7 @@ ok("lesson one answer is KJV", read("R.q.a") === "shall not want");
 
 // Lesson 1: Multiple choice
 run("usePower('selah')");
-ok("tutorial lifeline is usable", read("R.powers.selah === 0 && R.pendingSelah === 5000"));
+ok("tutorial lifeline is usable", read("R.powers.selah === 0 && R.tTotal === 35000 && R.pendingSelah === 0"));
 run("resolveAnswer(R.q, R.q.a, null, 1000, 20000); tutorialNextQuestion();");
 
 // Lesson 2: Name the Passage

@@ -348,14 +348,14 @@ read(sb, "invalidateRun();");
 }
 
 /* ---------- quitting a site before answering anything ----------
-   The zero-answer abandon path: one verse was on the stage, so one verse
-   is spent — the draw's other seven return to the bank untouched. */
+   The zero-answer abandon path: no verse was answered, so Q1's verse is
+   refunded back into the bank and the entire draw returns untouched. */
 {
   const s = boot();
   read(s, "pendingSiteId = 'ur'; startRun('pilgrimage','disciple')");
   read(s, "abandonRun()");
-  eq("a zero-answer quit burns only the verse shown",
-     read(s, "SAVE.pilgrim.usedIds.length"), 1);
+  eq("a zero-answer quit refunds the unspent opening verse",
+     read(s, "SAVE.pilgrim.usedIds.length"), 0);
   ok("the other verses stay in the bank",
      read(s, "SAVE.pilgrim.usedIds.length") < read(s, "Pilgrimage.VERSES_PER_SITE"));
   eq("the site records no attempt", read(s, "Pilgrimage.recordOf(SAVE.pilgrim,'ur')"), null);

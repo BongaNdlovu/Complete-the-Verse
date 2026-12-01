@@ -87,6 +87,8 @@ function typedHint(){
   if(R.assemble && R.hintLevel === 1){
     const fake = (R.assemble.bank || []).find(t => t.dest < 0);
     if(fake){
+      R.assemble.burnedIds = R.assemble.burnedIds || {};
+      R.assemble.burnedIds[fake.id] = true;
       const node = document.querySelector('.asm-tile[data-id="'+fake.id+'"]');
       if(node) node.classList.add("burn");
     }
@@ -195,9 +197,10 @@ function renderAssembleBank(){
     var hintIndex = isFadeAssembly() ? R.fadeAssembly.hintIndex : -1;
     var fadeHint = isFadeAssembly() && hintIndex >= 0 && !R.assemble.placed[hintIndex] &&
       t.word === R.assemble.target[hintIndex];
-    b.className = "asm-tile" + (fadeHint ? " illuminate-target" : "");
+    var burned = !!(R.assemble.burnedIds && R.assemble.burnedIds[t.id]);
+    b.className = "asm-tile" + (fadeHint ? " illuminate-target" : "") + (burned ? " burn" : "");
     b.dataset.id = t.id;
-    b.draggable = true;
+    b.draggable = !burned;
     b.textContent = t.word;
     b.setAttribute("role", "listitem");
     b.setAttribute("aria-label", "Place word " + t.word);
@@ -246,6 +249,8 @@ function renderAssembleBank(){
   renderAssembleBoardState();
   playBoardFlip(beforeRects);
 }
+
+var _assembleWindowBound = false;
 
 function bindAssembleBoard(){
   const wrap = $("asm-wrap");
@@ -318,81 +323,84 @@ function bindAssembleBoard(){
     };
   });
 
-  window.addEventListener("pointermove", function(e){
-    const p = R.assemble && R.assemble.pointer;
-    if(!p || p.pointerId !== e.pointerId) return;
-    const dist = Math.hypot(e.clientX - p.x, e.clientY - p.y);
-    if(dist > 5){
-      p.moved = true;
-      e.preventDefault();
-      if(!p.avatar && typeof document.createElement === "function"){
-        p.source.classList.add("dragging");
-        const av = document.createElement("div");
-        av.className = "asm-drag-avatar";
-        av.textContent = p.word;
-        document.body.appendChild(av);
-        p.avatar = av;
+  if(!_assembleWindowBound){
+    _assembleWindowBound = true;
+    window.addEventListener("pointermove", function(e){
+      const p = R.assemble && R.assemble.pointer;
+      if(!p || p.pointerId !== e.pointerId) return;
+      const dist = Math.hypot(e.clientX - p.x, e.clientY - p.y);
+      if(dist > 5){
+        p.moved = true;
+        e.preventDefault();
+        if(!p.avatar && typeof document.createElement === "function"){
+          p.source.classList.add("dragging");
+          const av = document.createElement("div");
+          av.className = "asm-drag-avatar";
+          av.textContent = p.word;
+          document.body.appendChild(av);
+          p.avatar = av;
+        }
+        if(p.avatar){
+          p.avatar.style.left = e.clientX + "px";
+          p.avatar.style.top = e.clientY + "px";
+        }
+        const target = slotAt(e);
+        document.querySelectorAll(".asm-slot.drop-target").forEach(function(s){ s.classList.remove("drop-target"); });
+        if(target) target.classList.add("drop-target");
       }
-      if(p.avatar){
-        p.avatar.style.left = e.clientX + "px";
-        p.avatar.style.top = e.clientY + "px";
-      }
+    });
+
+    window.addEventListener("pointerup", function(e){
+      const state = R.assemble, p = state && state.pointer;
+      if(!p || p.pointerId !== e.pointerId) return;
+      const moved = p.moved, id = p.id, sourceSlot = p.sourceSlot;
       const target = slotAt(e);
-      document.querySelectorAll(".asm-slot.drop-target").forEach(function(s){ s.classList.remove("drop-target"); });
-      if(target) target.classList.add("drop-target");
-    }
-  });
+      const inBank = bankAt(e);
+      clearPointer();
+      if(!moved) return; /* Accessible click / tap fallback handles in-place taps */
 
-  window.addEventListener("pointerup", function(e){
-    const state = R.assemble, p = state && state.pointer;
-    if(!p || p.pointerId !== e.pointerId) return;
-    const moved = p.moved, id = p.id, sourceSlot = p.sourceSlot;
-    const target = slotAt(e);
-    const inBank = bankAt(e);
-    clearPointer();
-    if(!moved) return; /* Accessible click / tap fallback handles in-place taps */
+      state.suppressClickUntil = Date.now() + 400;
+      if(!canInteract()) return;
 
-    state.suppressClickUntil = Date.now() + 400;
-    if(!canInteract()) return;
-
-    if(target){
-      const destSlot = +target.dataset.slot;
-      let settledId = id;
-      if(sourceSlot < 0 && state.placed[destSlot]){
-        /* A bank card dropped onto an occupied slot REPLACES that word:
-           the evicted word flies back to the bank instead of the drop
-           silently landing in the first empty slot. */
-        Assemble.place(state, id, destSlot);
-        delete state.lifted;
-        Snd.ui();
-        renderAssembleBank();
-      } else if(sourceSlot >= 0 && sourceSlot !== destSlot && state.placed[destSlot]){
-        // Swap existing placed word with dragged word
-        const existing = state.placed[destSlot];
-        const current = state.placed[sourceSlot];
-        state.placed[destSlot] = current;
-        state.placed[sourceSlot] = existing;
-        delete state.lifted;
-        settledId = current ? current.id : id;
-        Snd.ui();
-        renderAssembleBank();
-      } else {
+      if(target){
+        const destSlot = +target.dataset.slot;
+        let settledId = id;
+        if(sourceSlot < 0 && state.placed[destSlot]){
+          /* A bank card dropped onto an occupied slot REPLACES that word:
+             the evicted word flies back to the bank instead of the drop
+             silently landing in the first empty slot. */
+          Assemble.place(state, id, destSlot);
+          delete state.lifted;
+          Snd.ui();
+          renderAssembleBank();
+        } else if(sourceSlot >= 0 && sourceSlot !== destSlot && state.placed[destSlot]){
+          // Swap existing placed word with dragged word
+          const existing = state.placed[destSlot];
+          const current = state.placed[sourceSlot];
+          state.placed[destSlot] = current;
+          state.placed[sourceSlot] = existing;
+          delete state.lifted;
+          settledId = current ? current.id : id;
+          Snd.ui();
+          renderAssembleBank();
+        } else {
+          if(Assemble.liftedTile(state) && Assemble.liftedTile(state).id === id) delete state.lifted;
+          Assemble.place(state, id, destSlot);
+          Snd.ui();
+          renderAssembleBank();
+        }
+        settlePlacedCard(settledId);
+      } else if(sourceSlot >= 0 && inBank){
+        // Dragged from slot back into the bank
+        Assemble.unplace(state, sourceSlot);
         if(Assemble.liftedTile(state) && Assemble.liftedTile(state).id === id) delete state.lifted;
-        Assemble.place(state, id, destSlot);
         Snd.ui();
         renderAssembleBank();
       }
-      settlePlacedCard(settledId);
-    } else if(sourceSlot >= 0 && inBank){
-      // Dragged from slot back into the bank
-      Assemble.unplace(state, sourceSlot);
-      if(Assemble.liftedTile(state) && Assemble.liftedTile(state).id === id) delete state.lifted;
-      Snd.ui();
-      renderAssembleBank();
-    }
-  });
+    });
 
-  window.addEventListener("pointercancel", clearPointer);
+    window.addEventListener("pointercancel", clearPointer);
+  }
 
   /* Tap / Click fallback — the same lift & commit model as keyboard:
      tap a card to pick it up, tap again to commit it where you point. */
@@ -431,6 +439,7 @@ function bindAssembleBoard(){
       const i = items.indexOf(document.activeElement);
       if(i >= 0){
         e.preventDefault();
+        e.stopPropagation();
         const d = e.key === "ArrowRight" ? 1 : -1;
         const n = items[(i + d + items.length) % items.length];
         if(n) n.focus();
@@ -438,10 +447,13 @@ function bindAssembleBoard(){
       return;
     }
     if(!canInteract() || (e.key !== "Enter" && e.key !== " ")) return;
-    e.preventDefault();
     if(tile && !tile.classList.contains("burn")){
+      e.preventDefault();
+      e.stopPropagation();
       applyTap({ tileId: tile.dataset.id });
     }else if(slot){
+      e.preventDefault();
+      e.stopPropagation();
       applyTap({ slot: +slot.dataset.slot });
     }
   });

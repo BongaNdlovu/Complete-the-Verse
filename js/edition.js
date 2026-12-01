@@ -37,15 +37,39 @@ var Edition = (function(){
   };
 
   var initialized = false;
+  var kjvTfCaptured = false;
+  var kjvTabletsMoreCount = 0;
+  var kjvBaseVerses = [];
+  var kjvPackSlots = { more: null, ascent: null, expansion: null };
+  var kjvExtraVerses = [];
 
   function copyList(list){
     return (list || []).map(function(x){ return Object.assign({}, x); });
   }
 
+  function snapshotKjvTablets(){
+    if(typeof Tablets === "undefined" || !Tablets.chapters) return;
+    STORES.kjv.tablets = {
+      blankS: Tablets.BLANK_S,
+      holdsToOpen: Tablets.HOLDS_TO_OPEN,
+      chapters: copyList(Tablets.chapters),
+      canonIds: (Tablets.canon || []).map(function(c){ return c.id; }),
+      hallIds: (Tablets.hall || []).map(function(c){ return c.id; }),
+      moreIds: (Tablets.more || []).map(function(c){ return c.id; })
+    };
+    kjvTabletsMoreCount = (Tablets.more || []).length;
+  }
+
   function snapshotKjv(){
-    if(typeof VERSES !== "undefined") STORES.kjv.verses = copyList(VERSES);
+    if(typeof VERSES !== "undefined"){
+      kjvBaseVerses = copyList(VERSES);
+      STORES.kjv.verses = copyList(VERSES);
+    }
     if(typeof PASSAGES !== "undefined") STORES.kjv.passages = copyList(PASSAGES);
-    if(typeof TF_CLAIMS !== "undefined") STORES.kjv.tfClaims = copyList(TF_CLAIMS);
+    if(typeof TF_CLAIMS !== "undefined" && TF_CLAIMS.length){
+      STORES.kjv.tfClaims = copyList(TF_CLAIMS);
+      kjvTfCaptured = true;
+    }
     if(typeof VERSE_NOTES !== "undefined") STORES.kjv.notes = Object.assign({}, VERSE_NOTES);
     if(typeof TUTORIAL_QUESTIONS !== "undefined") STORES.kjv.tutorial = copyList(TUTORIAL_QUESTIONS);
     if(typeof Beat !== "undefined") {
@@ -55,16 +79,54 @@ var Edition = (function(){
         cinemaB: copyList(Beat.cinemaB)
       };
     }
-    if(typeof Tablets !== "undefined" && Tablets.chapters) {
-      STORES.kjv.tablets = {
-        blankS: Tablets.BLANK_S,
-        holdsToOpen: Tablets.HOLDS_TO_OPEN,
-        chapters: copyList(Tablets.chapters),
-        canonIds: (Tablets.canon || []).map(function(c){ return c.id; }),
-        hallIds: (Tablets.hall || []).map(function(c){ return c.id; }),
-        moreIds: (Tablets.more || []).map(function(c){ return c.id; })
-      };
+    snapshotKjvTablets();
+  }
+
+  function syncDeferredTfClaims(){
+    if(typeof TF_CLAIMS === "undefined" || !TF_CLAIMS.length || kjvTfCaptured) return;
+    STORES.kjv.tfClaims = copyList(TF_CLAIMS);
+    kjvTfCaptured = true;
+    if(currentEdition === "nkjv" && STORES.nkjv.tfClaims && STORES.nkjv.tfClaims.length){
+      replaceArray(TF_CLAIMS, STORES.nkjv.tfClaims);
     }
+  }
+
+  function mergeForeignTabletsMore(foreignMore){
+    var kjvTab = STORES.kjv.tablets;
+    if(!kjvTab || !kjvTab.chapters) return;
+    var seenCh = {}, seenMore = {};
+    kjvTab.chapters.forEach(function(c){ if(c && c.id) seenCh[c.id] = true; });
+    (kjvTab.moreIds || []).forEach(function(id){ seenMore[id] = true; });
+    foreignMore.forEach(function(ch){
+      if(!seenCh[ch.id]){ seenCh[ch.id] = true; kjvTab.chapters.push(Object.assign({}, ch)); }
+      if(!seenMore[ch.id]){ seenMore[ch.id] = true; kjvTab.moreIds.push(ch.id); }
+    });
+    kjvTabletsMoreCount = (kjvTab.moreIds || []).length;
+  }
+
+  function syncDeferredTablets(){
+    if(typeof Tablets === "undefined" || !Tablets.chapters) return;
+    if(currentEdition === "kjv"){
+      var moreLen = (Tablets.more || []).length;
+      if(!STORES.kjv.tablets || moreLen > kjvTabletsMoreCount ||
+         Tablets.chapters.length > (STORES.kjv.tablets.chapters || []).length){
+        snapshotKjvTablets();
+      }
+      return;
+    }
+    if(currentEdition === "nkjv" && STORES.nkjv.tablets && STORES.nkjv.tablets.chapters){
+      var nkjvSet = new Set(STORES.nkjv.tablets.chapters);
+      var foreignMore = (Tablets.more || []).filter(function(ch){ return ch && ch.id && !nkjvSet.has(ch); });
+      if(!foreignMore.length) return;
+      mergeForeignTabletsMore(foreignMore);
+      if(Tablets.applyShared) Tablets.applyShared(STORES.nkjv.tablets);
+    }
+  }
+
+  function syncDeferred(){
+    if(!initialized) return;
+    syncDeferredTfClaims();
+    syncDeferredTablets();
   }
 
   function loadNkjvGlobals(){
@@ -139,8 +201,9 @@ var Edition = (function(){
       if(text) site.quote = text;
     });
     if(typeof VIGNETTES !== "undefined"){
+      var vigs = store.__vignettes;
       Object.keys(VIGNETTES).forEach(function(id){
-        var text = store["vig:" + id];
+        var text = (vigs && vigs[id]) || store["vig:" + id];
         if(text && VIGNETTES[id]) VIGNETTES[id].quote = text;
       });
     }
@@ -184,9 +247,9 @@ var Edition = (function(){
 
   function applyBeat(store){
     if(typeof Beat === "undefined" || !store.beat) return;
-    if(store.beat.questions && Beat.questions) replaceArray(Beat.questions, store.beat.questions);
-    if(store.beat.cinemaA && Beat.cinemaA) replaceArray(Beat.cinemaA, store.beat.cinemaA);
-    if(store.beat.cinemaB && Beat.cinemaB) replaceArray(Beat.cinemaB, store.beat.cinemaB);
+    if(store.beat.questions && store.beat.questions.length && Beat.questions) replaceArray(Beat.questions, store.beat.questions);
+    if(store.beat.cinemaA && store.beat.cinemaA.length && Beat.cinemaA) replaceArray(Beat.cinemaA, store.beat.cinemaA);
+    if(store.beat.cinemaB && store.beat.cinemaB.length && Beat.cinemaB) replaceArray(Beat.cinemaB, store.beat.cinemaB);
   }
 
   function syncDaily(key){
@@ -209,6 +272,7 @@ var Edition = (function(){
 
   function activateEdition(key){
     initStores();
+    syncDeferred();
     key = (key === "nkjv") ? "nkjv" : "kjv";
     if(typeof snapshotEdition === "function" && typeof SAVE !== "undefined") snapshotEdition(SAVE);
     currentEdition = key;
@@ -288,28 +352,65 @@ var Edition = (function(){
     return absorbedVerseIds;
   }
 
+  function rebuildKjvVerses(){
+    var seen = {};
+    var out = [];
+    function addList(list){
+      if(!list || !list.length) return;
+      list.forEach(function(v){
+        if(!v || !v.r) return;
+        var item = Object.assign({}, v);
+        if(item.b === "Psalm") item.b = "Psalms";
+        var id = (typeof verseId === "function") ? verseId(item) : (item.r + "~" + item.a);
+        if(seen[id]) return;
+        seen[id] = true;
+        out.push(item);
+      });
+    }
+    addList(kjvBaseVerses);
+    addList(kjvPackSlots.more);
+    addList(kjvPackSlots.ascent);
+    addList(kjvPackSlots.expansion);
+    if(kjvExtraVerses.length){
+      var sortedExtra = kjvExtraVerses.slice().sort(function(a, b){
+        var ia = (typeof verseId === "function") ? verseId(a) : (a.r + "~" + a.a);
+        var ib = (typeof verseId === "function") ? verseId(b) : (b.r + "~" + b.a);
+        return ia < ib ? -1 : (ia > ib ? 1 : 0);
+      });
+      addList(sortedExtra);
+    }
+    STORES.kjv.verses = out;
+  }
+
   function absorbPacks(packs){
     initStores();
+    syncDeferred();
     if(!packs || !packs.length) return 0;
     var known = kjvAbsorbedIds();
     var n = 0;
     packs.forEach(function(pack){
       if(!pack || !pack.length) return;
+      var isSlot = false;
+      if(typeof VERSES_MORE !== "undefined" && pack === VERSES_MORE){ kjvPackSlots.more = pack; isSlot = true; }
+      else if(typeof VERSES_ASCENT !== "undefined" && pack === VERSES_ASCENT){ kjvPackSlots.ascent = pack; isSlot = true; }
+      else if(typeof VERSES_EXPANSION !== "undefined" && pack === VERSES_EXPANSION){ kjvPackSlots.expansion = pack; isSlot = true; }
       pack.forEach(function(v){
         if(!v || !v.r) return;
         if(v.b === "Psalm") v.b = "Psalms";
         var id = (typeof verseId === "function") ? verseId(v) : (v.r + "~" + v.a);
         if(known[id]) return;
         known[id] = true;
-        // Add to KJV backing store
-        STORES.kjv.verses.push(Object.assign({}, v));
+        if(!isSlot) kjvExtraVerses.push(Object.assign({}, v));
         n++;
       });
     });
 
-    // If KJV is currently active, re-apply so live views update
-    if(n && getEdition() === "kjv") {
-      activateEdition("kjv");
+    if(n){
+      rebuildKjvVerses();
+      // If KJV is currently active, re-apply verse bank without clobbering Tablets or SAVE
+      if(getEdition() === "kjv") {
+        applyVerses(STORES.kjv, false);
+      }
     }
     return n;
   }
@@ -392,6 +493,7 @@ var Edition = (function(){
     registerNkjvStore: registerNkjvStore,
     absorbDeferred: absorbDeferred,
     absorbPacks: absorbPacks,
+    syncDeferred: syncDeferred,
     updateDomLabels: updateDomLabels,
     _stores: STORES
   };
