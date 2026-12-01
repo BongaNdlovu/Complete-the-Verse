@@ -4,9 +4,15 @@
     "tablets.json",
     "verses.json"
   ],
-  "sourceHash": "8884c337f40ffc9fd080ea69c45cb1a1a6ad5ff2dccaf03216cae96964071d18",
+  "sourceHash": "1d8089a6be1c32e08b522c897d217e0a877e74f9333ab05f2cc54b3ebe0c04de",
   "sources": [
     "js/bank.js",
+    "js/nkjv/passages.js",
+    "js/nkjv/quotes.js",
+    "js/nkjv/tablets.js",
+    "js/nkjv/verses-notes.js",
+    "js/nkjv/verses-tf.js",
+    "js/nkjv/verses.js",
     "js/passages.js",
     "js/sites.js",
     "js/tablets-canon.js",

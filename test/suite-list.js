@@ -77,5 +77,9 @@ module.exports = [
   ["site notice", "test/site-notice.test.js"],
   ["leaderboard", "test/leaderboard.test.js"],
   ["seo", "test/seo.test.js"],
-  ["docs truth", "test/docs-truth.test.js"]
+  ["docs truth", "test/docs-truth.test.js"],
+  ["audit backend", "test/audit-backend.test.js"],
+  ["audit core", "test/audit-core.test.js"],
+  ["audit modes", "test/audit-modes.test.js"],
+  ["audit ui & tooling", "test/audit-ui-tooling.test.js"]
 ];

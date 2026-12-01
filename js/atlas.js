@@ -949,29 +949,33 @@ var Atlas = (function () {
       '</svg></div>';
   }
 
+  function dossierUnlockedRelicHtml(art) {
+    var lvl = (typeof Meta !== "undefined" && Meta.levelInfo)
+      ? Meta.levelInfo(SAVE.xp || 0).level
+      : (typeof levelInfo === "function" ? levelInfo(SAVE.xp || 0).level : 1);
+    var unveiled = (typeof Meta === "undefined" || !Meta.relicUnveiled) ? true : Meta.relicUnveiled(art, lvl);
+    if (!unveiled) {
+      var reqRank = (typeof Meta !== "undefined" && Meta.rankFor)
+        ? Meta.rankFor(art.requiresRank)
+        : (typeof rankFor === "function" ? rankFor(art.requiresRank) : ("Rank " + art.requiresRank));
+      return '<div class="doss-relic dim"><span class="doss-relic-glyph">✦</span><div>' +
+        '<div class="doss-relic-tag">Relic veiled</div>' +
+        '<b>Veiled</b>' +
+        '<span>Reach ' + esc(reqRank) + ' to unveil</span></div></div>';
+    }
+    var img = Artifacts.imagePath(art);
+    return '<button type="button" class="doss-relic clickable" data-inspect-relic="' + esc(art.id) + '" style="width:100%;text-align:left;background:rgba(217,182,103,.08);border:1px solid rgba(217,182,103,.35);cursor:pointer;border-radius:4px;display:flex;align-items:center;gap:10px;padding:8px 10px;color:inherit;font:inherit">' +
+      (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async">' : '<span class="doss-relic-glyph">✦</span>') +
+      '<div><div class="doss-relic-tag">Relic recovered · Tap to inspect</div>' +
+      '<b>' + esc(art.name) + '</b>' +
+      '<span>' + esc(art.blurb) + '</span></div></button>';
+  }
+
   function dossierRelicHtml(site, st) {
     var art = Artifacts.forSite(site.id);
     var store = (typeof SAVE !== "undefined" && SAVE.artifacts) ? SAVE.artifacts : null;
     if (art && store && Artifacts.isUnlocked(store, art.id)) {
-      var lvl = (typeof Meta !== "undefined" && Meta.levelInfo)
-        ? Meta.levelInfo(SAVE.xp || 0).level
-        : (typeof levelInfo === "function" ? levelInfo(SAVE.xp || 0).level : 1);
-      var unveiled = (typeof Meta === "undefined" || !Meta.relicUnveiled) ? true : Meta.relicUnveiled(art, lvl);
-      if (!unveiled) {
-        var reqRank = (typeof Meta !== "undefined" && Meta.rankFor)
-          ? Meta.rankFor(art.requiresRank)
-          : (typeof rankFor === "function" ? rankFor(art.requiresRank) : ("Rank " + art.requiresRank));
-        return '<div class="doss-relic dim"><span class="doss-relic-glyph">✦</span><div>' +
-          '<div class="doss-relic-tag">Relic veiled</div>' +
-          '<b>Veiled</b>' +
-          '<span>Reach ' + esc(reqRank) + ' to unveil</span></div></div>';
-      }
-      var img = Artifacts.imagePath(art);
-      return '<button type="button" class="doss-relic clickable" data-inspect-relic="' + esc(art.id) + '" style="width:100%;text-align:left;background:rgba(217,182,103,.08);border:1px solid rgba(217,182,103,.35);cursor:pointer;border-radius:4px;display:flex;align-items:center;gap:10px;padding:8px 10px;color:inherit;font:inherit">' +
-        (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async">' : '<span class="doss-relic-glyph">✦</span>') +
-        '<div><div class="doss-relic-tag">Relic recovered · Tap to inspect</div>' +
-        '<b>' + esc(art.name) + '</b>' +
-        '<span>' + esc(art.blurb) + '</span></div></button>';
+      return dossierUnlockedRelicHtml(art);
     }
     if (art && st.cleared) {
       return '<div class="doss-relic dim"><span class="doss-relic-glyph">✦</span><div><div class="doss-relic-tag">Relic</div><b>' + esc(art.name) + '</b><span>Recovered on first clear</span></div></div>';

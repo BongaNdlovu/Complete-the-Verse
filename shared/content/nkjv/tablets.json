@@ -1,5 +1,27 @@
 {
-  "canonIds": [],
+  "blankS": 25,
+  "canonIds": [
+    "genesis1",
+    "genesis12",
+    "genesis22",
+    "exodus20",
+    "deuteronomy6",
+    "joshua1",
+    "psalm51",
+    "proverbs3",
+    "isaiah53",
+    "daniel6",
+    "luke2",
+    "john3",
+    "matthew5",
+    "john14",
+    "matthew28",
+    "acts2",
+    "ephesians2",
+    "corinthians13",
+    "romans8",
+    "revelation21"
+  ],
   "chapters": [
     {
       "blanks": [
@@ -17599,8 +17621,3611 @@
       "r": "Revelation 22",
       "subtitle": "He shewed me a pure river of water of life",
       "testament": "nt"
+    },
+    {
+      "blanks": [
+        {
+          "a": "conceived",
+          "d": [
+            "formed",
+            "carried",
+            "made",
+            "brought",
+            "raised"
+          ],
+          "prefix": "Now Adam knew Eve his wife, and she",
+          "r": "Genesis 4:1",
+          "suffix": "and bore Cain, and said, \"I have acquired a man from the LORD.\""
+        },
+        {
+          "a": "man",
+          "d": [
+            "son",
+            "gift",
+            "child",
+            "blessing",
+            "helper"
+          ],
+          "prefix": "and bore Cain, and said, \"I have acquired a",
+          "r": "Genesis 4:1",
+          "suffix": "from the LORD.\""
+        },
+        {
+          "a": "Abel",
+          "d": [
+            "Seth",
+            "Enoch",
+            "Isaac",
+            "Noah",
+            "Shem"
+          ],
+          "prefix": "Then she bore again, this time his brother",
+          "r": "Genesis 4:2",
+          "suffix": ". Now Abel was a keeper of sheep, but Cain was a tiller of the ground."
+        },
+        {
+          "a": "ground",
+          "d": [
+            "field",
+            "land",
+            "earth",
+            "soil",
+            "garden"
+          ],
+          "prefix": "Now Abel was a keeper of sheep, but Cain was a tiller of the",
+          "r": "Genesis 4:2",
+          "suffix": "."
+        },
+        {
+          "a": "offering",
+          "d": [
+            "sacrifice",
+            "gift",
+            "altar",
+            "prayer",
+            "firstfruits"
+          ],
+          "prefix": "And the LORD respected Abel and his",
+          "r": "Genesis 4:4",
+          "suffix": ","
+        },
+        {
+          "a": "sin",
+          "d": [
+            "death",
+            "sorrow",
+            "fear",
+            "pride",
+            "wrath"
+          ],
+          "prefix": "And if you do not do well,",
+          "r": "Genesis 4:7",
+          "suffix": "lies at the door. And its desire is for you, but you should rule over it.\""
+        },
+        {
+          "a": "brother",
+          "d": [
+            "sheep",
+            "offering",
+            "friend",
+            "servant",
+            "father"
+          ],
+          "prefix": "Then the LORD said to Cain, \"Where is Abel your",
+          "r": "Genesis 4:9",
+          "suffix": "?\" He said, \"I do not know. Am I my brother's keeper?\""
+        },
+        {
+          "a": "keeper",
+          "d": [
+            "judge",
+            "shepherd",
+            "guardian",
+            "watchman",
+            "avenger"
+          ],
+          "prefix": "He said, \"I do not know. Am I my brother's",
+          "r": "Genesis 4:9",
+          "suffix": "?\""
+        }
+      ],
+      "hall": true,
+      "id": "genesis4",
+      "name": "Genesis 4",
+      "pace": 1,
+      "r": "Genesis 4",
+      "subtitle": "Am I my brother's keeper?",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "flood",
+          "d": [
+            "storm",
+            "deluge",
+            "rain",
+            "wind",
+            "wave"
+          ],
+          "prefix": "Thus I establish My covenant with you: Never again shall all flesh be cut off by the waters of the",
+          "r": "Genesis 9:11",
+          "suffix": "; never again shall there be a flood to destroy the earth.\""
+        },
+        {
+          "a": "sign",
+          "d": [
+            "pledge",
+            "seal",
+            "mark",
+            "wonder",
+            "promise"
+          ],
+          "prefix": "And God said: \"This is the",
+          "r": "Genesis 9:12",
+          "suffix": "of the covenant which I make between Me and you, and every living creature that is with you, for perpetual generations:"
+        },
+        {
+          "a": "generations",
+          "d": [
+            "ages",
+            "seasons",
+            "days",
+            "peoples",
+            "worlds"
+          ],
+          "prefix": "between Me and you, and every living creature that is with you, for perpetual",
+          "r": "Genesis 9:12",
+          "suffix": ":"
+        },
+        {
+          "a": "seen",
+          "d": [
+            "set",
+            "shown",
+            "found",
+            "raised",
+            "remembered"
+          ],
+          "prefix": "It shall be, when I bring a cloud over the earth, that the rainbow shall be",
+          "r": "Genesis 9:14",
+          "suffix": "in the cloud;"
+        },
+        {
+          "a": "earth",
+          "d": [
+            "world",
+            "ground",
+            "land",
+            "deep",
+            "nations"
+          ],
+          "prefix": "I set My rainbow in the cloud, and it shall be for the sign of the covenant between Me and the",
+          "r": "Genesis 9:13",
+          "suffix": "."
+        },
+        {
+          "a": "destroy",
+          "d": [
+            "consume",
+            "cover",
+            "drown",
+            "end",
+            "blot"
+          ],
+          "prefix": "the waters shall never again become a flood to",
+          "r": "Genesis 9:15",
+          "suffix": "all flesh."
+        },
+        {
+          "a": "covenant",
+          "d": [
+            "promise",
+            "word",
+            "mercy",
+            "law",
+            "rest"
+          ],
+          "prefix": "The rainbow shall be in the cloud, and I will look on it to remember the everlasting",
+          "r": "Genesis 9:16",
+          "suffix": "between God and every living creature of all flesh that is on the earth.\""
+        },
+        {
+          "a": "rainbow",
+          "d": [
+            "rain",
+            "sign",
+            "light",
+            "mist",
+            "storm"
+          ],
+          "prefix": "The",
+          "r": "Genesis 9:16",
+          "suffix": "shall be in the cloud, and I will look on it to remember the everlasting covenant between God and every living creature of all flesh that is on the earth.\""
+        }
+      ],
+      "hall": true,
+      "id": "genesis9",
+      "name": "Genesis 9",
+      "pace": 1,
+      "r": "Genesis 9",
+      "subtitle": "The bow in the cloud",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "God",
+          "d": [
+            "man",
+            "king",
+            "judge",
+            "Pharaoh",
+            "master"
+          ],
+          "prefix": "Joseph said to them, \"Do not be afraid, for am I in the place of",
+          "r": "Genesis 50:19",
+          "suffix": "?"
+        },
+        {
+          "a": "evil",
+          "d": [
+            "harm",
+            "wickedness",
+            "spoiling",
+            "plagues",
+            "war"
+          ],
+          "prefix": "But as for you, you meant",
+          "r": "Genesis 50:20",
+          "suffix": "against me; but God meant it for good, in order to bring it about as it is this day, to save many people alive."
+        },
+        {
+          "a": "good",
+          "d": [
+            "peace",
+            "mercy",
+            "rest",
+            "blessing",
+            "glory"
+          ],
+          "prefix": "but God meant it for",
+          "r": "Genesis 50:20",
+          "suffix": ", in order to bring it about as it is this day, to save many people alive."
+        },
+        {
+          "a": "alive",
+          "d": [
+            "safe",
+            "whole",
+            "free",
+            "near",
+            "strong"
+          ],
+          "prefix": "in order to bring it about as it is this day, to save many people",
+          "r": "Genesis 50:20",
+          "suffix": "."
+        },
+        {
+          "a": "ones",
+          "d": [
+            "children",
+            "flock",
+            "house",
+            "seed",
+            "lambs"
+          ],
+          "prefix": "Now therefore, do not be afraid; I will provide for you and your little",
+          "r": "Genesis 50:21",
+          "suffix": ".\" And he comforted them and spoke kindly to them."
+        },
+        {
+          "a": "kindly",
+          "d": [
+            "gently",
+            "softly",
+            "fairly",
+            "plainly",
+            "sweetly"
+          ],
+          "prefix": "And he comforted them and spoke",
+          "r": "Genesis 50:21",
+          "suffix": "to them."
+        },
+        {
+          "a": "visit",
+          "d": [
+            "bless",
+            "keep",
+            "seek",
+            "remember",
+            "gather"
+          ],
+          "prefix": "And Joseph said to his brethren, \"I am dying; but God will surely",
+          "r": "Genesis 50:24",
+          "suffix": "you, and bring you out of this land to the land of which He swore to Abraham, to Isaac, and to Jacob.\""
+        },
+        {
+          "a": "bones",
+          "d": [
+            "body",
+            "dust",
+            "sons",
+            "house",
+            "flock"
+          ],
+          "prefix": "Then Joseph took an oath from the children of Israel, saying, \"God will surely visit you, and you shall carry up my",
+          "r": "Genesis 50:25",
+          "suffix": "from here.\""
+        }
+      ],
+      "hall": true,
+      "id": "genesis50",
+      "name": "Genesis 50",
+      "pace": 1,
+      "r": "Genesis 50",
+      "subtitle": "God meant it unto good",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "bread",
+          "d": [
+            "manna",
+            "food",
+            "grain",
+            "quails",
+            "mercies"
+          ],
+          "prefix": "Then the LORD said to Moses, \"Behold, I will rain",
+          "r": "Exodus 16:4",
+          "suffix": "from heaven for you. And the people shall go out and gather a certain quota every day, that I may test them, whether they will walk in My law or not."
+        },
+        {
+          "a": "test",
+          "d": [
+            "try",
+            "teach",
+            "lead",
+            "feed",
+            "bless"
+          ],
+          "prefix": "And the people shall go out and gather a certain quota every day, that I may",
+          "r": "Exodus 16:4",
+          "suffix": "them, whether they will walk in My law or not."
+        },
+        {
+          "a": "LORD",
+          "d": [
+            "king",
+            "angel",
+            "host",
+            "heavens",
+            "fire"
+          ],
+          "prefix": "And in the morning you shall see the glory of the",
+          "r": "Exodus 16:7",
+          "suffix": "; for He hears your complaints against the LORD. But what are we, that you complain against us?\""
+        },
+        {
+          "a": "bread",
+          "d": [
+            "manna",
+            "quails",
+            "milk",
+            "honey",
+            "oil"
+          ],
+          "prefix": "At twilight you shall eat meat, and in the morning you shall be filled with",
+          "r": "Exodus 16:12",
+          "suffix": ". And you shall know that I am the LORD your God.'\""
+        },
+        {
+          "a": "know",
+          "d": [
+            "see",
+            "hear",
+            "tell",
+            "ask",
+            "keep"
+          ],
+          "prefix": "So when the children of Israel saw it, they said to one another, \"What is it?\" For they did not",
+          "r": "Exodus 16:15",
+          "suffix": "what it was. And Moses said to them, \"This is the bread which the LORD has given you to eat."
+        },
+        {
+          "a": "eat",
+          "d": [
+            "keep",
+            "taste",
+            "gather",
+            "bake",
+            "share"
+          ],
+          "prefix": "This is the bread which the LORD has given you to",
+          "r": "Exodus 16:15",
+          "suffix": "."
+        },
+        {
+          "a": "lack",
+          "d": [
+            "plenty",
+            "less",
+            "hunger",
+            "shortage",
+            "waste"
+          ],
+          "prefix": "So when they measured it by omers, he who gathered much had nothing left over, and he who gathered little had no",
+          "r": "Exodus 16:18",
+          "suffix": ". Every man had gathered according to each one's need."
+        },
+        {
+          "a": "morning",
+          "d": [
+            "evening",
+            "night",
+            "Sabbath",
+            "end",
+            "week"
+          ],
+          "prefix": "And Moses said, \"Let no one leave any of it till",
+          "r": "Exodus 16:19",
+          "suffix": ".\""
+        }
+      ],
+      "hall": true,
+      "id": "exodus16",
+      "name": "Exodus 16",
+      "pace": 1,
+      "r": "Exodus 16",
+      "subtitle": "Bread from heaven",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "way",
+          "d": [
+            "law",
+            "glory",
+            "truth",
+            "promise",
+            "face"
+          ],
+          "prefix": "Now therefore, I pray, if I have found grace in Your sight, show me now Your",
+          "r": "Exodus 33:13",
+          "suffix": ", that I may know You and that I may find grace in Your sight. And consider that this nation is Your people.\""
+        },
+        {
+          "a": "sight",
+          "d": [
+            "house",
+            "law",
+            "book",
+            "covenant",
+            "rest"
+          ],
+          "prefix": "that I may know You and that I may find grace in Your",
+          "r": "Exodus 33:13",
+          "suffix": ". And consider that this nation is Your people.\""
+        },
+        {
+          "a": "rest",
+          "d": [
+            "peace",
+            "land",
+            "victory",
+            "mercy",
+            "honor"
+          ],
+          "prefix": "And He said, \"My Presence will go with you, and I will give you",
+          "r": "Exodus 33:14",
+          "suffix": ".\""
+        },
+        {
+          "a": "you",
+          "d": [
+            "us",
+            "them",
+            "Israel",
+            "Judah",
+            "Aaron"
+          ],
+          "prefix": "My Presence will go with",
+          "r": "Exodus 33:14",
+          "suffix": ", and I will give you rest.\""
+        },
+        {
+          "a": "here",
+          "d": [
+            "away",
+            "forward",
+            "there",
+            "again",
+            "out"
+          ],
+          "prefix": "Then he said to Him, \"If Your Presence does not go with us, do not bring us up from",
+          "r": "Exodus 33:15",
+          "suffix": "."
+        },
+        {
+          "a": "earth",
+          "d": [
+            "land",
+            "world",
+            "ground",
+            "field",
+            "wilderness"
+          ],
+          "prefix": "So we shall be separate, Your people and I, from all the people who are upon the face of the",
+          "r": "Exodus 33:16",
+          "suffix": ".\""
+        },
+        {
+          "a": "name",
+          "d": [
+            "voice",
+            "word",
+            "law",
+            "truth",
+            "father"
+          ],
+          "prefix": "for you have found grace in My sight, and I know you by",
+          "r": "Exodus 33:17",
+          "suffix": ".\""
+        },
+        {
+          "a": "glory",
+          "d": [
+            "face",
+            "way",
+            "kingdom",
+            "mercy",
+            "power"
+          ],
+          "prefix": "And he said, \"Please, show me Your",
+          "r": "Exodus 33:18",
+          "suffix": ".\""
+        }
+      ],
+      "hall": true,
+      "id": "exodus33",
+      "name": "Exodus 33",
+      "pace": 1,
+      "r": "Exodus 33",
+      "subtitle": "My presence shall go with thee",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "lie",
+          "d": [
+            "fail",
+            "change",
+            "forget",
+            "sleep",
+            "weary"
+          ],
+          "prefix": "\"God is not a man, that He should",
+          "r": "Numbers 23:19",
+          "suffix": ", Nor a son of man, that He should repent. Has He said, and will He not do? Or has He spoken, and will He not make it good?"
+        },
+        {
+          "a": "repent",
+          "d": [
+            "falter",
+            "doubt",
+            "tarry",
+            "return",
+            "refuse"
+          ],
+          "prefix": "Nor a son of man, that He should",
+          "r": "Numbers 23:19",
+          "suffix": ". Has He said, and will He not do? Or has He spoken, and will He not make it good?"
+        },
+        {
+          "a": "good",
+          "d": [
+            "true",
+            "known",
+            "plain",
+            "whole",
+            "new"
+          ],
+          "prefix": "Or has He spoken, and will He not make it",
+          "r": "Numbers 23:19",
+          "suffix": "?"
+        },
+        {
+          "a": "among",
+          "d": [
+            "over",
+            "near",
+            "for",
+            "upon",
+            "within"
+          ],
+          "prefix": "The LORD his God is with him, And the shout of a King is",
+          "r": "Numbers 23:21",
+          "suffix": "them."
+        },
+        {
+          "a": "Israel",
+          "d": [
+            "Judah",
+            "Zion",
+            "Ephraim",
+            "Abraham",
+            "Moses"
+          ],
+          "prefix": "\"For there is no sorcery against Jacob, Nor any divination against",
+          "r": "Numbers 23:23",
+          "suffix": "."
+        },
+        {
+          "a": "done",
+          "d": [
+            "spoken",
+            "made",
+            "built",
+            "given",
+            "shown"
+          ],
+          "prefix": "It now must be said of Jacob And of Israel, 'Oh, what God has",
+          "r": "Numbers 23:23",
+          "suffix": "!'"
+        },
+        {
+          "a": "Egypt",
+          "d": [
+            "bondage",
+            "Moab",
+            "Amalek",
+            "Eden",
+            "Sinai"
+          ],
+          "prefix": "God brings them out of",
+          "r": "Numbers 23:22",
+          "suffix": "; He has strength like a wild ox."
+        },
+        {
+          "a": "reverse",
+          "d": [
+            "refuse",
+            "recall",
+            "undo",
+            "deny",
+            "loosen"
+          ],
+          "prefix": "Behold, I have received a command to bless; He has blessed, and I cannot",
+          "r": "Numbers 23:20",
+          "suffix": "it."
+        }
+      ],
+      "hall": true,
+      "id": "numbers23",
+      "name": "Numbers 23",
+      "pace": 1,
+      "r": "Numbers 23",
+      "subtitle": "God is not a man that he should lie",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "you",
+          "d": [
+            "us",
+            "them",
+            "Israel",
+            "Judah",
+            "Moses"
+          ],
+          "prefix": "Be strong and of good courage, do not fear nor be afraid of them; for the LORD your God, He is the One who goes with",
+          "r": "Deuteronomy 31:6",
+          "suffix": ". He will not leave you nor forsake you.\""
+        },
+        {
+          "a": "forsake",
+          "d": [
+            "fail",
+            "forget",
+            "refuse",
+            "spare",
+            "shame"
+          ],
+          "prefix": "He will not leave you nor",
+          "r": "Deuteronomy 31:6",
+          "suffix": "you.\""
+        },
+        {
+          "a": "courage",
+          "d": [
+            "heart",
+            "hand",
+            "faith",
+            "spirit",
+            "stature"
+          ],
+          "prefix": "Be strong and of good",
+          "r": "Deuteronomy 31:6",
+          "suffix": ", do not fear nor be afraid of them; for the LORD your God, He is the One who goes with you. He will not leave you nor forsake you.\""
+        },
+        {
+          "a": "Joshua",
+          "d": [
+            "Caleb",
+            "Aaron",
+            "Hur",
+            "Eleazar",
+            "Phinehas"
+          ],
+          "prefix": "Then Moses called",
+          "r": "Deuteronomy 31:7",
+          "suffix": "and said to him in the sight of all Israel, \"Be strong and of good courage, for you must go with this people to the land which the LORD has sworn to their fathers to give them, and you shall cause them to inherit it."
+        },
+        {
+          "a": "give",
+          "d": [
+            "show",
+            "lead",
+            "grant",
+            "divide",
+            "prepare"
+          ],
+          "prefix": "for you must go with this people to the land which the LORD has sworn to their fathers to",
+          "r": "Deuteronomy 31:7",
+          "suffix": "them, and you shall cause them to inherit it."
+        },
+        {
+          "a": "dismayed",
+          "d": [
+            "ashamed",
+            "moved",
+            "troubled",
+            "weary",
+            "idle"
+          ],
+          "prefix": "do not fear nor be",
+          "r": "Deuteronomy 31:8",
+          "suffix": ".\""
+        },
+        {
+          "a": "hearing",
+          "d": [
+            "sight",
+            "gates",
+            "courts",
+            "assembly",
+            "ears"
+          ],
+          "prefix": "you shall read this law before all Israel in their",
+          "r": "Deuteronomy 31:11",
+          "suffix": "."
+        },
+        {
+          "a": "learn",
+          "d": [
+            "keep",
+            "mark",
+            "hold",
+            "teach",
+            "seek"
+          ],
+          "prefix": "that they may hear and that they may",
+          "r": "Deuteronomy 31:12",
+          "suffix": "to fear the LORD your God and carefully observe all the words of this law,"
+        }
+      ],
+      "hall": true,
+      "id": "deuteronomy31",
+      "name": "Deuteronomy 31",
+      "pace": 1,
+      "r": "Deuteronomy 31",
+      "subtitle": "He will not fail thee",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "appeared",
+          "d": [
+            "spoke",
+            "stood",
+            "called",
+            "looked",
+            "came"
+          ],
+          "prefix": "And the Angel of the LORD",
+          "r": "Judges 6:12",
+          "suffix": "to him, and said to him, \"The LORD is with you, you mighty man of valor!\""
+        },
+        {
+          "a": "valor",
+          "d": [
+            "faith",
+            "war",
+            "renown",
+            "honor",
+            "might"
+          ],
+          "prefix": "The LORD is with you, you mighty man of",
+          "r": "Judges 6:12",
+          "suffix": "!\""
+        },
+        {
+          "a": "sent",
+          "d": [
+            "chosen",
+            "called",
+            "kept",
+            "known",
+            "loved"
+          ],
+          "prefix": "Then the LORD turned to him and said, \"Go in this might of yours, and you shall save Israel from the hand of the Midianites. Have I not",
+          "r": "Judges 6:14",
+          "suffix": "you?\""
+        },
+        {
+          "a": "might",
+          "d": [
+            "strength",
+            "name",
+            "peace",
+            "truth",
+            "spirit"
+          ],
+          "prefix": "Go in this",
+          "r": "Judges 6:14",
+          "suffix": "of yours, and you shall save Israel from the hand of the Midianites. Have I not sent you?\""
+        },
+        {
+          "a": "house",
+          "d": [
+            "field",
+            "city",
+            "tribe",
+            "army",
+            "land"
+          ],
+          "prefix": "Indeed my clan is the weakest in Manasseh, and I am the least in my father's",
+          "r": "Judges 6:15",
+          "suffix": ".\""
+        },
+        {
+          "a": "man",
+          "d": [
+            "host",
+            "voice",
+            "blow",
+            "army",
+            "knight"
+          ],
+          "prefix": "And the LORD said to him, \"Surely I will be with you, and you shall defeat the Midianites as one",
+          "r": "Judges 6:16",
+          "suffix": ".\""
+        },
+        {
+          "a": "die",
+          "d": [
+            "fear",
+            "fall",
+            "tremble",
+            "turn",
+            "doubt"
+          ],
+          "prefix": "Then the LORD said to him, \"Peace be with you; do not fear, you shall not",
+          "r": "Judges 6:23",
+          "suffix": ".\""
+        },
+        {
+          "a": "Ophrah",
+          "d": [
+            "Ebenezer",
+            "Gilgal",
+            "Bethel",
+            "Mizpah",
+            "Shiloh"
+          ],
+          "prefix": "So Gideon built an altar there to the LORD, and called it The-LORD-Is-Peace. To this day it is still in",
+          "r": "Judges 6:24",
+          "suffix": "of the Abiezrites."
+        }
+      ],
+      "hall": true,
+      "id": "judges6",
+      "name": "Judges 6",
+      "pace": 1,
+      "r": "Judges 6",
+      "subtitle": "The LORD is with thee, thou mighty man of valour",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "revelation",
+          "d": [
+            "prophet",
+            "voice",
+            "vision",
+            "dream",
+            "saying"
+          ],
+          "prefix": "And the word of the LORD was rare in those days; there was no widespread",
+          "r": "1 Samuel 3:1",
+          "suffix": "."
+        },
+        {
+          "a": "Samuel",
+          "d": [
+            "Eli",
+            "David",
+            "Saul",
+            "Hannah",
+            "Israel"
+          ],
+          "prefix": "that the LORD called",
+          "r": "1 Samuel 3:4",
+          "suffix": ". And he answered, \"Here I am!\""
+        },
+        {
+          "a": "revealed",
+          "d": [
+            "spoken",
+            "heard",
+            "given",
+            "opened",
+            "known"
+          ],
+          "prefix": "Now Samuel did not yet know the LORD, nor was the word of the LORD yet",
+          "r": "1 Samuel 3:7",
+          "suffix": "to him."
+        },
+        {
+          "a": "hears",
+          "d": [
+            "waits",
+            "seeks",
+            "serves",
+            "listens",
+            "watches"
+          ],
+          "prefix": "Go, lie down; and it shall be, if He calls you, that you must say, 'Speak, LORD, for Your servant",
+          "r": "1 Samuel 3:9",
+          "suffix": ".'"
+        },
+        {
+          "a": "times",
+          "d": [
+            "hours",
+            "days",
+            "visions",
+            "nights",
+            "ways"
+          ],
+          "prefix": "Now the LORD came and stood and called as at other",
+          "r": "1 Samuel 3:10",
+          "suffix": ", \"Samuel! Samuel!\" And Samuel answered, \"Speak, for Your servant hears.\""
+        },
+        {
+          "a": "Speak",
+          "d": [
+            "Hear",
+            "Send",
+            "Show",
+            "Rise",
+            "Turn"
+          ],
+          "prefix": "And Samuel answered, \"",
+          "r": "1 Samuel 3:10",
+          "suffix": ", for Your servant hears.\""
+        },
+        {
+          "a": "ground",
+          "d": [
+            "earth",
+            "side",
+            "dust",
+            "stone",
+            "wind"
+          ],
+          "prefix": "So Samuel grew, and the LORD was with him and let none of his words fall to the",
+          "r": "1 Samuel 3:19",
+          "suffix": "."
+        },
+        {
+          "a": "prophet",
+          "d": [
+            "priest",
+            "judge",
+            "seer",
+            "scribe",
+            "messenger"
+          ],
+          "prefix": "And all Israel from Dan to Beersheba knew that Samuel had been established as a",
+          "r": "1 Samuel 3:20",
+          "suffix": "of the LORD."
+        }
+      ],
+      "hall": true,
+      "id": "1samuel3",
+      "name": "1 Samuel 3",
+      "pace": 1,
+      "r": "1 Samuel 3",
+      "subtitle": "Speak; for thy servant heareth",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "give",
+          "d": [
+            "show",
+            "do",
+            "grant",
+            "teach",
+            "build"
+          ],
+          "prefix": "At Gibeon the LORD appeared to Solomon in a dream by night; and God said, \"Ask! What shall I",
+          "r": "1 Kings 3:5",
+          "suffix": "you?\""
+        },
+        {
+          "a": "heart",
+          "d": [
+            "spirit",
+            "mind",
+            "hand",
+            "rule",
+            "fear"
+          ],
+          "prefix": "Therefore give to Your servant an understanding",
+          "r": "1 Kings 3:9",
+          "suffix": "to judge Your people, that I may discern between good and evil. For who is able to judge this great people of Yours?\""
+        },
+        {
+          "a": "evil",
+          "d": [
+            "bad",
+            "wrong",
+            "foolish",
+            "lesser",
+            "dark"
+          ],
+          "prefix": "that I may discern between good and",
+          "r": "1 Kings 3:9",
+          "suffix": ". For who is able to judge this great people of Yours?\""
+        },
+        {
+          "a": "life",
+          "d": [
+            "honor",
+            "gold",
+            "victory",
+            "glory",
+            "rest"
+          ],
+          "prefix": "and have not asked long",
+          "r": "1 Kings 3:11",
+          "suffix": "for yourself, nor have asked riches for yourself, nor have asked the life of your enemies, but have asked for yourself understanding to discern justice,"
+        },
+        {
+          "a": "justice",
+          "d": [
+            "truth",
+            "judgment",
+            "mercy",
+            "law",
+            "counsel"
+          ],
+          "prefix": "but have asked for yourself understanding to discern",
+          "r": "1 Kings 3:11",
+          "suffix": ","
+        },
+        {
+          "a": "arise",
+          "d": [
+            "reign",
+            "stand",
+            "sit",
+            "return",
+            "rule"
+          ],
+          "prefix": "so that there has not been anyone like you before you, nor shall any like you",
+          "r": "1 Kings 3:12",
+          "suffix": "after you."
+        },
+        {
+          "a": "honor",
+          "d": [
+            "glory",
+            "peace",
+            "victory",
+            "length",
+            "wisdom"
+          ],
+          "prefix": "And I have also given you what you have not asked: both riches and",
+          "r": "1 Kings 3:13",
+          "suffix": ", so that there shall not be anyone like you among the kings all your days."
+        },
+        {
+          "a": "justice",
+          "d": [
+            "judgment",
+            "mercy",
+            "truth",
+            "wonders",
+            "will"
+          ],
+          "prefix": "for they saw that the wisdom of God was in him to administer",
+          "r": "1 Kings 3:28",
+          "suffix": "."
+        }
+      ],
+      "hall": true,
+      "id": "1kings3",
+      "name": "1 Kings 3",
+      "pace": 1,
+      "r": "1 Kings 3",
+      "subtitle": "An understanding heart",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "earth",
+          "d": [
+            "land",
+            "nation",
+            "world",
+            "coast",
+            "kingdom"
+          ],
+          "prefix": "For the eyes of the LORD run to and fro throughout the whole",
+          "r": "2 Chronicles 16:9",
+          "suffix": ", to show Himself strong on behalf of those whose heart is loyal to Him."
+        },
+        {
+          "a": "loyal",
+          "d": [
+            "faithful",
+            "humble",
+            "steady",
+            "upright",
+            "holy"
+          ],
+          "prefix": "to show Himself strong on behalf of those whose heart is",
+          "r": "2 Chronicles 16:9",
+          "suffix": "to Him."
+        },
+        {
+          "a": "strong",
+          "d": [
+            "mighty",
+            "near",
+            "swift",
+            "gracious",
+            "just"
+          ],
+          "prefix": "For the eyes of the LORD run to and fro throughout the whole earth, to show Himself",
+          "r": "2 Chronicles 16:9",
+          "suffix": "on behalf of those whose heart is loyal to Him."
+        },
+        {
+          "a": "Judah",
+          "d": [
+            "Israel",
+            "Samaria",
+            "Gilead",
+            "Zion",
+            "Ephraim"
+          ],
+          "prefix": "And at that time Hanani the seer came to Asa king of",
+          "r": "2 Chronicles 16:7",
+          "suffix": ", and said to him: \"Because you have relied on the king of Syria, and have not relied on the LORD your God, therefore the army of the king of Syria has escaped from your hand."
+        },
+        {
+          "a": "God",
+          "d": [
+            "prophet",
+            "army",
+            "father",
+            "ally",
+            "host"
+          ],
+          "prefix": "Because you have relied on the king of Syria, and have not relied on the LORD your",
+          "r": "2 Chronicles 16:7",
+          "suffix": ", therefore the army of the king of Syria has escaped from your hand."
+        },
+        {
+          "a": "hand",
+          "d": [
+            "land",
+            "keep",
+            "grace",
+            "name",
+            "rest"
+          ],
+          "prefix": "Yet, because you relied on the LORD, He delivered them into your",
+          "r": "2 Chronicles 16:8",
+          "suffix": "."
+        },
+        {
+          "a": "physicians",
+          "d": [
+            "priests",
+            "prophets",
+            "chariots",
+            "idols",
+            "kings"
+          ],
+          "prefix": "yet in his disease he did not seek the LORD, but the",
+          "r": "2 Chronicles 16:12",
+          "suffix": "."
+        },
+        {
+          "a": "prison",
+          "d": [
+            "chains",
+            "bondage",
+            "exile",
+            "dungeon",
+            "custody"
+          ],
+          "prefix": "Then Asa was angry with the seer, and put him in",
+          "r": "2 Chronicles 16:10",
+          "suffix": ", for he was enraged at him because of this."
+        }
+      ],
+      "hall": true,
+      "id": "2chronicles16",
+      "name": "2 Chronicles 16",
+      "pace": 1,
+      "r": "2 Chronicles 16",
+      "subtitle": "The eyes of the LORD run to and fro",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "Babylon",
+          "d": [
+            "Assyria",
+            "captivity",
+            "Shushan",
+            "Egypt",
+            "Judah"
+          ],
+          "prefix": "On the first day of the first month he began his journey from",
+          "r": "Ezra 7:9",
+          "suffix": ", and on the first day of the fifth month he came to Jerusalem, according to the good hand of his God upon him."
+        },
+        {
+          "a": "Jerusalem",
+          "d": [
+            "Zion",
+            "Shiloh",
+            "Samaria",
+            "Hebron",
+            "Jordan"
+          ],
+          "prefix": "and on the first day of the fifth month he came to",
+          "r": "Ezra 7:9",
+          "suffix": ", according to the good hand of his God upon him."
+        },
+        {
+          "a": "upon",
+          "d": [
+            "over",
+            "with",
+            "among",
+            "toward",
+            "before"
+          ],
+          "prefix": "according to the good hand of his God",
+          "r": "Ezra 7:9",
+          "suffix": "him."
+        },
+        {
+          "a": "heart",
+          "d": [
+            "mind",
+            "house",
+            "way",
+            "hand",
+            "spirit"
+          ],
+          "prefix": "For Ezra had prepared his",
+          "r": "Ezra 7:10",
+          "suffix": "to seek the Law of the LORD, and to do it, and to teach statutes and ordinances in Israel."
+        },
+        {
+          "a": "seek",
+          "d": [
+            "keep",
+            "read",
+            "learn",
+            "find",
+            "hold"
+          ],
+          "prefix": "For Ezra had prepared his heart to",
+          "r": "Ezra 7:10",
+          "suffix": "the Law of the LORD, and to do it, and to teach statutes and ordinances in Israel."
+        },
+        {
+          "a": "do",
+          "d": [
+            "keep",
+            "write",
+            "love",
+            "hold",
+            "prove"
+          ],
+          "prefix": "to seek the Law of the LORD, and to",
+          "r": "Ezra 7:10",
+          "suffix": "it, and to teach statutes and ordinances in Israel."
+        },
+        {
+          "a": "ordinances",
+          "d": [
+            "commandments",
+            "judgments",
+            "truths",
+            "wonders",
+            "ways"
+          ],
+          "prefix": "and to teach statutes and",
+          "r": "Ezra 7:10",
+          "suffix": "in Israel."
+        },
+        {
+          "a": "teach",
+          "d": [
+            "preach",
+            "write",
+            "sing",
+            "declare",
+            "restore"
+          ],
+          "prefix": "and to do it, and to",
+          "r": "Ezra 7:10",
+          "suffix": "statutes and ordinances in Israel."
+        }
+      ],
+      "hall": true,
+      "id": "ezra7",
+      "name": "Ezra 7",
+      "pace": 2,
+      "r": "Ezra 7",
+      "subtitle": "Ezra had prepared his heart",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "seek",
+          "d": [
+            "praise",
+            "serve",
+            "find",
+            "call",
+            "wait"
+          ],
+          "prefix": "O God, You are my God; Early will I",
+          "r": "Psalm 63:1",
+          "suffix": "You; My soul thirsts for You; My flesh longs for You In a dry and thirsty land Where there is no water."
+        },
+        {
+          "a": "water",
+          "d": [
+            "rain",
+            "dew",
+            "stream",
+            "well",
+            "shade"
+          ],
+          "prefix": "My flesh longs for You In a dry and thirsty land Where there is no",
+          "r": "Psalm 63:1",
+          "suffix": "."
+        },
+        {
+          "a": "life",
+          "d": [
+            "gold",
+            "honor",
+            "wine",
+            "rest",
+            "strength"
+          ],
+          "prefix": "Because Your lovingkindness is better than",
+          "r": "Psalm 63:3",
+          "suffix": ", My lips shall praise You."
+        },
+        {
+          "a": "name",
+          "d": [
+            "truth",
+            "house",
+            "fear",
+            "law",
+            "love"
+          ],
+          "prefix": "Thus I will bless You while I live; I will lift up my hands in Your",
+          "r": "Psalm 63:4",
+          "suffix": "."
+        },
+        {
+          "a": "lips",
+          "d": [
+            "songs",
+            "heart",
+            "voice",
+            "thanksgiving",
+            "shouting"
+          ],
+          "prefix": "And my mouth shall praise You with joyful",
+          "r": "Psalm 63:5",
+          "suffix": "."
+        },
+        {
+          "a": "watches",
+          "d": [
+            "seasons",
+            "hours",
+            "quiet",
+            "darkness",
+            "camps"
+          ],
+          "prefix": "When I remember You on my bed, I meditate on You in the night",
+          "r": "Psalm 63:6",
+          "suffix": "."
+        },
+        {
+          "a": "rejoice",
+          "d": [
+            "rest",
+            "hide",
+            "sing",
+            "trust",
+            "dwell"
+          ],
+          "prefix": "Because You have been my help, Therefore in the shadow of Your wings I will",
+          "r": "Psalm 63:7",
+          "suffix": "."
+        },
+        {
+          "a": "wings",
+          "d": [
+            "house",
+            "arms",
+            "mercy",
+            "presence",
+            "truth"
+          ],
+          "prefix": "Therefore in the shadow of Your",
+          "r": "Psalm 63:7",
+          "suffix": "I will rejoice."
+        }
+      ],
+      "hall": true,
+      "id": "psalm63",
+      "name": "Psalm 63",
+      "pace": 2,
+      "r": "Psalm 63",
+      "subtitle": "Early will I seek thee",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "fear",
+          "d": [
+            "fall",
+            "doubt",
+            "flee",
+            "move",
+            "turn"
+          ],
+          "prefix": "The LORD is on my side; I will not",
+          "r": "Psalm 118:6",
+          "suffix": ". What can man do to me?"
+        },
+        {
+          "a": "side",
+          "d": [
+            "right",
+            "path",
+            "part",
+            "throne",
+            "rock"
+          ],
+          "prefix": "The LORD is on my",
+          "r": "Psalm 118:6",
+          "suffix": "; I will not fear. What can man do to me?"
+        },
+        {
+          "a": "man",
+          "d": [
+            "princes",
+            "kings",
+            "flesh",
+            "idols",
+            "nations"
+          ],
+          "prefix": "It is better to trust in the LORD Than to put confidence in",
+          "r": "Psalm 118:8",
+          "suffix": "."
+        },
+        {
+          "a": "princes",
+          "d": [
+            "rulers",
+            "captains",
+            "armies",
+            "Pharaohs",
+            "judges"
+          ],
+          "prefix": "It is better to trust in the LORD Than to put confidence in",
+          "r": "Psalm 118:9",
+          "suffix": "."
+        },
+        {
+          "a": "salvation",
+          "d": [
+            "refuge",
+            "shield",
+            "portion",
+            "deliverer",
+            "rest"
+          ],
+          "prefix": "The LORD is my strength and song, And He has become my",
+          "r": "Psalm 118:14",
+          "suffix": "."
+        },
+        {
+          "a": "rejected",
+          "d": [
+            "lost",
+            "broke",
+            "cast",
+            "missed",
+            "despised"
+          ],
+          "prefix": "The stone which the builders",
+          "r": "Psalm 118:22",
+          "suffix": "Has become the chief cornerstone."
+        },
+        {
+          "a": "cornerstone",
+          "d": [
+            "gate",
+            "temple",
+            "wall",
+            "altar",
+            "arch"
+          ],
+          "prefix": "Has become the chief",
+          "r": "Psalm 118:22",
+          "suffix": "."
+        },
+        {
+          "a": "glad",
+          "d": [
+            "strong",
+            "still",
+            "merry",
+            "free",
+            "whole"
+          ],
+          "prefix": "This is the day the LORD has made; We will rejoice and be",
+          "r": "Psalm 118:24",
+          "suffix": "in it."
+        }
+      ],
+      "hall": true,
+      "id": "psalm118",
+      "name": "Psalm 118",
+      "pace": 2,
+      "r": "Psalm 118",
+      "subtitle": "This is the day which the LORD hath made",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "word",
+          "d": [
+            "law",
+            "grace",
+            "spirit",
+            "truth",
+            "mercy"
+          ],
+          "prefix": "How can a young man cleanse his way? By taking heed according to Your",
+          "r": "Psalm 119:9",
+          "suffix": "."
+        },
+        {
+          "a": "commandments",
+          "d": [
+            "precepts",
+            "paths",
+            "presence",
+            "house",
+            "promises"
+          ],
+          "prefix": "With my whole heart I have sought You; Oh, let me not wander from Your",
+          "r": "Psalm 119:10",
+          "suffix": "!"
+        },
+        {
+          "a": "heart",
+          "d": [
+            "mind",
+            "bosom",
+            "house",
+            "hand",
+            "way"
+          ],
+          "prefix": "Your word I have hidden in my",
+          "r": "Psalm 119:11",
+          "suffix": ", That I might not sin against You."
+        },
+        {
+          "a": "sin",
+          "d": [
+            "stumble",
+            "wander",
+            "fall",
+            "turn",
+            "err"
+          ],
+          "prefix": "That I might not",
+          "r": "Psalm 119:11",
+          "suffix": "against You."
+        },
+        {
+          "a": "feet",
+          "d": [
+            "way",
+            "eyes",
+            "soul",
+            "steps",
+            "heart"
+          ],
+          "prefix": "Your word is a lamp to my",
+          "r": "Psalm 119:105",
+          "suffix": "and a light to my path."
+        },
+        {
+          "a": "path",
+          "d": [
+            "road",
+            "day",
+            "house",
+            "land",
+            "journey"
+          ],
+          "prefix": "and a light to my",
+          "r": "Psalm 119:105",
+          "suffix": "."
+        },
+        {
+          "a": "simple",
+          "d": [
+            "weary",
+            "humble",
+            "young",
+            "meek",
+            "blind"
+          ],
+          "prefix": "The entrance of Your words gives light; It gives understanding to the",
+          "r": "Psalm 119:130",
+          "suffix": "."
+        },
+        {
+          "a": "stumble",
+          "d": [
+            "move",
+            "hurt",
+            "shake",
+            "spoil",
+            "fall"
+          ],
+          "prefix": "Great peace have those who love Your law, And nothing causes them to",
+          "r": "Psalm 119:165",
+          "suffix": "."
+        }
+      ],
+      "hall": true,
+      "id": "psalm119",
+      "name": "Psalm 119",
+      "pace": 2,
+      "r": "Psalm 119",
+      "subtitle": "Thy word is a lamp unto my feet",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "unity",
+          "d": [
+            "peace",
+            "love",
+            "truth",
+            "fear",
+            "gladness"
+          ],
+          "prefix": "Behold, how good and how pleasant it is For brethren to dwell together in",
+          "r": "Psalm 133:1",
+          "suffix": "!"
+        },
+        {
+          "a": "brethren",
+          "d": [
+            "saints",
+            "neighbors",
+            "friends",
+            "tribes",
+            "elders"
+          ],
+          "prefix": "Behold, how good and how pleasant it is For",
+          "r": "Psalm 133:1",
+          "suffix": "to dwell together in unity!"
+        },
+        {
+          "a": "oil",
+          "d": [
+            "ointment",
+            "dew",
+            "water",
+            "myrrh",
+            "incense"
+          ],
+          "prefix": "It is like the precious",
+          "r": "Psalm 133:2",
+          "suffix": "upon the head, Running down on the beard, The beard of Aaron, Running down on the edge of his garments."
+        },
+        {
+          "a": "beard",
+          "d": [
+            "crown",
+            "altar",
+            "garment",
+            "robe",
+            "shield"
+          ],
+          "prefix": "Running down on the",
+          "r": "Psalm 133:2",
+          "suffix": ", The beard of Aaron, Running down on the edge of his garments."
+        },
+        {
+          "a": "garments",
+          "d": [
+            "robe",
+            "crown",
+            "house",
+            "gates",
+            "fields"
+          ],
+          "prefix": "Running down on the edge of his",
+          "r": "Psalm 133:2",
+          "suffix": "."
+        },
+        {
+          "a": "Hermon",
+          "d": [
+            "Gilead",
+            "Sinai",
+            "Carmel",
+            "Lebanon",
+            "Gilboa"
+          ],
+          "prefix": "It is like the dew of",
+          "r": "Psalm 133:3",
+          "suffix": ", Descending upon the mountains of Zion; For there the LORD commanded the blessing—Life forevermore."
+        },
+        {
+          "a": "Zion",
+          "d": [
+            "Judah",
+            "Jerusalem",
+            "Israel",
+            "Hebron",
+            "Gilgal"
+          ],
+          "prefix": "Descending upon the mountains of",
+          "r": "Psalm 133:3",
+          "suffix": "; For there the LORD commanded the blessing—Life forevermore."
+        },
+        {
+          "a": "forevermore",
+          "d": [
+            "everlasting",
+            "ages",
+            "always",
+            "eternity",
+            "unending"
+          ],
+          "prefix": "For there the LORD commanded the blessing—Life",
+          "r": "Psalm 133:3",
+          "suffix": "."
+        }
+      ],
+      "hall": true,
+      "id": "psalm133",
+      "name": "Psalm 133",
+      "pace": 2,
+      "r": "Psalm 133",
+      "subtitle": "Dwell together in unity",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "tower",
+          "d": [
+            "refuge",
+            "shield",
+            "rock",
+            "city",
+            "fortress"
+          ],
+          "prefix": "The name of the LORD is a strong",
+          "r": "Proverbs 18:10",
+          "suffix": "; The righteous run to it and are safe."
+        },
+        {
+          "a": "safe",
+          "d": [
+            "saved",
+            "still",
+            "free",
+            "strong",
+            "found"
+          ],
+          "prefix": "The righteous run to it and are",
+          "r": "Proverbs 18:10",
+          "suffix": "."
+        },
+        {
+          "a": "knowledge",
+          "d": [
+            "wisdom",
+            "truth",
+            "grace",
+            "rest",
+            "riches"
+          ],
+          "prefix": "The heart of the prudent acquires",
+          "r": "Proverbs 18:15",
+          "suffix": ", And the ear of the wise seeks knowledge."
+        },
+        {
+          "a": "seeks",
+          "d": [
+            "keeps",
+            "finds",
+            "loves",
+            "hears",
+            "learns"
+          ],
+          "prefix": "And the ear of the wise",
+          "r": "Proverbs 18:15",
+          "suffix": "knowledge."
+        },
+        {
+          "a": "brother",
+          "d": [
+            "father",
+            "neighbor",
+            "son",
+            "servant",
+            "king"
+          ],
+          "prefix": "But there is a friend who sticks closer than a",
+          "r": "Proverbs 18:24",
+          "suffix": "."
+        },
+        {
+          "a": "friendly",
+          "d": [
+            "faithful",
+            "kind",
+            "gentle",
+            "just",
+            "humble"
+          ],
+          "prefix": "A man who has friends must himself be",
+          "r": "Proverbs 18:24",
+          "suffix": ", But there is a friend who sticks closer than a brother."
+        },
+        {
+          "a": "LORD",
+          "d": [
+            "king",
+            "elders",
+            "land",
+            "people",
+            "temple"
+          ],
+          "prefix": "He who finds a wife finds a good thing, And obtains favor from the",
+          "r": "Proverbs 18:22",
+          "suffix": "."
+        },
+        {
+          "a": "thing",
+          "d": [
+            "gift",
+            "portion",
+            "treasure",
+            "heritage",
+            "prize"
+          ],
+          "prefix": "He who finds a wife finds a good",
+          "r": "Proverbs 18:22",
+          "suffix": ", And obtains favor from the LORD."
+        }
+      ],
+      "hall": true,
+      "id": "proverbs18",
+      "name": "Proverbs 18",
+      "pace": 2,
+      "r": "Proverbs 18",
+      "subtitle": "The name of the LORD is a strong tower",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "riches",
+          "d": [
+            "honors",
+            "treasures",
+            "wisdom",
+            "castles",
+            "fields"
+          ],
+          "prefix": "A good name is to be chosen rather than great",
+          "r": "Proverbs 22:1",
+          "suffix": ", Loving favor rather than silver and gold."
+        },
+        {
+          "a": "gold",
+          "d": [
+            "iron",
+            "pearls",
+            "bronze",
+            "jewels",
+            "spice"
+          ],
+          "prefix": "Loving favor rather than silver and",
+          "r": "Proverbs 22:1",
+          "suffix": "."
+        },
+        {
+          "a": "hides",
+          "d": [
+            "turns",
+            "flees",
+            "waits",
+            "prays",
+            "watches"
+          ],
+          "prefix": "A prudent man foresees evil and",
+          "r": "Proverbs 22:3",
+          "suffix": "himself, But the simple pass on and are punished."
+        },
+        {
+          "a": "punished",
+          "d": [
+            "spoiled",
+            "snared",
+            "scattered",
+            "hurt",
+            "blinded"
+          ],
+          "prefix": "But the simple pass on and are",
+          "r": "Proverbs 22:3",
+          "suffix": "."
+        },
+        {
+          "a": "soul",
+          "d": [
+            "way",
+            "heart",
+            "vow",
+            "law",
+            "peace"
+          ],
+          "prefix": "Thorns and snares are in the way of the perverse; He who guards his",
+          "r": "Proverbs 22:5",
+          "suffix": "will be far from them."
+        },
+        {
+          "a": "child",
+          "d": [
+            "servant",
+            "son",
+            "people",
+            "house",
+            "youth"
+          ],
+          "prefix": "Train up a",
+          "r": "Proverbs 22:6",
+          "suffix": "in the way he should go, And when he is old he will not depart from it."
+        },
+        {
+          "a": "depart",
+          "d": [
+            "turn",
+            "swerve",
+            "fall",
+            "drift",
+            "hide"
+          ],
+          "prefix": "And when he is old he will not",
+          "r": "Proverbs 22:6",
+          "suffix": "from it."
+        },
+        {
+          "a": "all",
+          "d": [
+            "both",
+            "alike",
+            "equal",
+            "one",
+            "two"
+          ],
+          "prefix": "The rich and the poor have this in common, The LORD is the maker of them",
+          "r": "Proverbs 22:2",
+          "suffix": "."
+        }
+      ],
+      "hall": true,
+      "id": "proverbs22",
+      "name": "Proverbs 22",
+      "pace": 2,
+      "r": "Proverbs 22",
+      "subtitle": "Train up a child in the way he should go",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "Creator",
+          "d": [
+            "Maker",
+            "Shepherd",
+            "Father",
+            "Keeper",
+            "Judge"
+          ],
+          "prefix": "Remember now your",
+          "r": "Ecclesiastes 12:1",
+          "suffix": "in the days of your youth, Before the difficult days come, And the years draw near when you say, \"I have no pleasure in them\":"
+        },
+        {
+          "a": "youth",
+          "d": [
+            "strength",
+            "life",
+            "labor",
+            "keeping",
+            "prime"
+          ],
+          "prefix": "Remember now your Creator in the days of your",
+          "r": "Ecclesiastes 12:1",
+          "suffix": ", Before the difficult days come, And the years draw near when you say, \"I have no pleasure in them\":"
+        },
+        {
+          "a": "near",
+          "d": [
+            "close",
+            "short",
+            "on",
+            "away",
+            "far"
+          ],
+          "prefix": "And the years draw",
+          "r": "Ecclesiastes 12:1",
+          "suffix": "when you say, \"I have no pleasure in them\":"
+        },
+        {
+          "a": "loosed",
+          "d": [
+            "cut",
+            "broken",
+            "cast",
+            "spun",
+            "lost"
+          ],
+          "prefix": "Remember your Creator before the silver cord is",
+          "r": "Ecclesiastes 12:6",
+          "suffix": ", Or the golden bowl is broken, Or the pitcher shattered at the fountain, Or the wheel broken at the well."
+        },
+        {
+          "a": "commandments",
+          "d": [
+            "word",
+            "Sabbaths",
+            "statutes",
+            "covenant",
+            "precepts"
+          ],
+          "prefix": "Let us hear the conclusion of the whole matter: Fear God and keep His",
+          "r": "Ecclesiastes 12:13",
+          "suffix": ", For this is man's all."
+        },
+        {
+          "a": "all",
+          "d": [
+            "life",
+            "duty",
+            "way",
+            "end",
+            "rest"
+          ],
+          "prefix": "For this is man's",
+          "r": "Ecclesiastes 12:13",
+          "suffix": "."
+        },
+        {
+          "a": "judgment",
+          "d": [
+            "light",
+            "account",
+            "order",
+            "trial",
+            "rest"
+          ],
+          "prefix": "For God will bring every work into",
+          "r": "Ecclesiastes 12:14",
+          "suffix": ", Including every secret thing, Whether good or evil."
+        },
+        {
+          "a": "evil",
+          "d": [
+            "hidden",
+            "vain",
+            "lost",
+            "false",
+            "small"
+          ],
+          "prefix": "Including every secret thing, Whether good or",
+          "r": "Ecclesiastes 12:14",
+          "suffix": "."
+        }
+      ],
+      "hall": true,
+      "id": "ecclesiastes12",
+      "name": "Ecclesiastes 12",
+      "pace": 2,
+      "r": "Ecclesiastes 12",
+      "subtitle": "Remember now thy Creator",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "throne",
+          "d": [
+            "seat",
+            "chariot",
+            "altar",
+            "cloud",
+            "mountain"
+          ],
+          "prefix": "In the year that King Uzziah died, I saw the Lord sitting on a",
+          "r": "Isaiah 6:1",
+          "suffix": ", high and lifted up, and the train of His robe filled the temple."
+        },
+        {
+          "a": "temple",
+          "d": [
+            "house",
+            "earth",
+            "heavens",
+            "courts",
+            "land"
+          ],
+          "prefix": "high and lifted up, and the train of His robe filled the",
+          "r": "Isaiah 6:1",
+          "suffix": "."
+        },
+        {
+          "a": "hosts",
+          "d": [
+            "heaven",
+            "angels",
+            "glory",
+            "Israel",
+            "armies"
+          ],
+          "prefix": "Holy, holy, holy is the LORD of",
+          "r": "Isaiah 6:3",
+          "suffix": "; The whole earth is full of His glory!\""
+        },
+        {
+          "a": "glory",
+          "d": [
+            "praise",
+            "light",
+            "mercy",
+            "word",
+            "spirit"
+          ],
+          "prefix": "The whole earth is full of His",
+          "r": "Isaiah 6:3",
+          "suffix": "!\""
+        },
+        {
+          "a": "lips",
+          "d": [
+            "hands",
+            "heart",
+            "spirit",
+            "words",
+            "garment"
+          ],
+          "prefix": "\"Woe is me, for I am undone! Because I am a man of unclean",
+          "r": "Isaiah 6:5",
+          "suffix": ", And I dwell in the midst of a people of unclean lips; For my eyes have seen the King, The LORD of hosts.\""
+        },
+        {
+          "a": "purged",
+          "d": [
+            "forgiven",
+            "covered",
+            "cleansed",
+            "removed",
+            "burned"
+          ],
+          "prefix": "\"Behold, this has touched your lips; Your iniquity is taken away, And your sin",
+          "r": "Isaiah 6:7",
+          "suffix": ".\""
+        },
+        {
+          "a": "Send",
+          "d": [
+            "Use",
+            "Keep",
+            "Lead",
+            "Love",
+            "Try"
+          ],
+          "prefix": "\"Whom shall I send, And who will go for Us?\" Then I said, \"Here am I!",
+          "r": "Isaiah 6:8",
+          "suffix": "me.\""
+        },
+        {
+          "a": "me",
+          "d": [
+            "us",
+            "them",
+            "him",
+            "you",
+            "another"
+          ],
+          "prefix": "Then I said, \"Here am I! Send",
+          "r": "Isaiah 6:8",
+          "suffix": ".\""
+        }
+      ],
+      "hall": true,
+      "id": "isaiah6",
+      "name": "Isaiah 6",
+      "pace": 2,
+      "r": "Isaiah 6",
+      "subtitle": "Here am I; send me",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "peace",
+          "d": [
+            "rest",
+            "safety",
+            "light",
+            "joy",
+            "honor"
+          ],
+          "prefix": "You will keep him in perfect",
+          "r": "Isaiah 26:3",
+          "suffix": ", Whose mind is stayed on You, Because he trusts in You."
+        },
+        {
+          "a": "stayed",
+          "d": [
+            "set",
+            "turned",
+            "joined",
+            "looking",
+            "resting"
+          ],
+          "prefix": "Whose mind is",
+          "r": "Isaiah 26:3",
+          "suffix": "on You, Because he trusts in You."
+        },
+        {
+          "a": "trusts",
+          "d": [
+            "hopes",
+            "waits",
+            "leans",
+            "calls",
+            "seeks"
+          ],
+          "prefix": "Because he",
+          "r": "Isaiah 26:3",
+          "suffix": "in You."
+        },
+        {
+          "a": "strength",
+          "d": [
+            "refuge",
+            "mercy",
+            "light",
+            "glory",
+            "rock"
+          ],
+          "prefix": "Trust in the LORD forever, For in Yah, the LORD, is everlasting",
+          "r": "Isaiah 26:4",
+          "suffix": "."
+        },
+        {
+          "a": "works",
+          "d": [
+            "days",
+            "ways",
+            "battles",
+            "paths",
+            "harvest"
+          ],
+          "prefix": "LORD, You will establish peace for us, For You have also done all our",
+          "r": "Isaiah 26:12",
+          "suffix": "in us."
+        },
+        {
+          "a": "uprightness",
+          "d": [
+            "peace",
+            "plainness",
+            "mercy",
+            "light",
+            "gladness"
+          ],
+          "prefix": "The way of the just is",
+          "r": "Isaiah 26:7",
+          "suffix": "; O Most Upright, You weigh the path of the just."
+        },
+        {
+          "a": "name",
+          "d": [
+            "word",
+            "house",
+            "mercy",
+            "law",
+            "spirit"
+          ],
+          "prefix": "The desire of our soul is for Your",
+          "r": "Isaiah 26:8",
+          "suffix": "And for the remembrance of You."
+        },
+        {
+          "a": "waited",
+          "d": [
+            "hoped",
+            "called",
+            "walked",
+            "looked",
+            "praised"
+          ],
+          "prefix": "Yes, in the way of Your judgments, O LORD, we have",
+          "r": "Isaiah 26:8",
+          "suffix": "for You; The desire of our soul is for Your name And for the remembrance of You."
+        }
+      ],
+      "hall": true,
+      "id": "isaiah26",
+      "name": "Isaiah 26",
+      "pace": 2,
+      "r": "Isaiah 26",
+      "subtitle": "Thou wilt keep him in perfect peace",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "God",
+          "d": [
+            "shield",
+            "helper",
+            "king",
+            "refuge",
+            "maker"
+          ],
+          "prefix": "Fear not, for I am with you; Be not dismayed, for I am your",
+          "r": "Isaiah 41:10",
+          "suffix": ". I will strengthen you, Yes, I will help you, I will uphold you with My righteous right hand.'"
+        },
+        {
+          "a": "dismayed",
+          "d": [
+            "afraid",
+            "ashamed",
+            "moved",
+            "weary",
+            "troubled"
+          ],
+          "prefix": "Fear not, for I am with you; Be not",
+          "r": "Isaiah 41:10",
+          "suffix": ", for I am your God. I will strengthen you, Yes, I will help you, I will uphold you with My righteous right hand.'"
+        },
+        {
+          "a": "help",
+          "d": [
+            "keep",
+            "bless",
+            "lead",
+            "guide",
+            "cover"
+          ],
+          "prefix": "I will strengthen you, Yes, I will",
+          "r": "Isaiah 41:10",
+          "suffix": "you, I will uphold you with My righteous right hand.'"
+        },
+        {
+          "a": "righteous",
+          "d": [
+            "mighty",
+            "gracious",
+            "glorious",
+            "faithful",
+            "holy"
+          ],
+          "prefix": "I will uphold you with My",
+          "r": "Isaiah 41:10",
+          "suffix": "right hand.'"
+        },
+        {
+          "a": "hand",
+          "d": [
+            "way",
+            "head",
+            "heart",
+            "cause",
+            "peace"
+          ],
+          "prefix": "For I, the LORD your God, will hold your right",
+          "r": "Isaiah 41:13",
+          "suffix": ", Saying to you, 'Fear not, I will help you.'"
+        },
+        {
+          "a": "away",
+          "d": [
+            "out",
+            "off",
+            "down",
+            "aside",
+            "behind"
+          ],
+          "prefix": "'You are My servant, I have chosen you and have not cast you",
+          "r": "Isaiah 41:9",
+          "suffix": ":"
+        },
+        {
+          "a": "chaff",
+          "d": [
+            "dust",
+            "ashes",
+            "smoke",
+            "water",
+            "sand"
+          ],
+          "prefix": "You shall thresh the mountains and beat them small, And make the hills like",
+          "r": "Isaiah 41:15",
+          "suffix": "."
+        },
+        {
+          "a": "valleys",
+          "d": [
+            "desert",
+            "rocks",
+            "nations",
+            "fields",
+            "earth"
+          ],
+          "prefix": "I will open rivers in desolate heights, And fountains in the midst of the",
+          "r": "Isaiah 41:18",
+          "suffix": "; I will make the wilderness a pool of water, And the dry land springs of water."
+        }
+      ],
+      "hall": true,
+      "id": "isaiah41",
+      "name": "Isaiah 41",
+      "pace": 3,
+      "r": "Isaiah 41",
+      "subtitle": "Fear thou not; for I am with thee",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "answer",
+          "d": [
+            "hear",
+            "keep",
+            "bless",
+            "guide",
+            "visit"
+          ],
+          "prefix": "'Call to Me, and I will",
+          "r": "Jeremiah 33:3",
+          "suffix": "you, and show you great and mighty things, which you do not know.'"
+        },
+        {
+          "a": "mighty",
+          "d": [
+            "hidden",
+            "marvelous",
+            "sure",
+            "deep",
+            "new"
+          ],
+          "prefix": "'Call to Me, and I will answer you, and show you great and",
+          "r": "Jeremiah 33:3",
+          "suffix": "things, which you do not know.'"
+        },
+        {
+          "a": "know",
+          "d": [
+            "seek",
+            "fear",
+            "love",
+            "ask",
+            "remember"
+          ],
+          "prefix": "and show you great and mighty things, which you do not",
+          "r": "Jeremiah 33:3",
+          "suffix": ".'"
+        },
+        {
+          "a": "truth",
+          "d": [
+            "mercy",
+            "grace",
+            "joy",
+            "glory",
+            "rest"
+          ],
+          "prefix": "and will reveal to them the abundance of peace and",
+          "r": "Jeremiah 33:6",
+          "suffix": "."
+        },
+        {
+          "a": "return",
+          "d": [
+            "end",
+            "cease",
+            "turn",
+            "heal",
+            "pass"
+          ],
+          "prefix": "And I will cause the captives of Judah and the captives of Israel to",
+          "r": "Jeremiah 33:7",
+          "suffix": ", and will rebuild those places as at the first."
+        },
+        {
+          "a": "first",
+          "d": [
+            "beginning",
+            "former",
+            "start",
+            "ancient",
+            "origins"
+          ],
+          "prefix": "and will rebuild those places as at the",
+          "r": "Jeremiah 33:7",
+          "suffix": "."
+        },
+        {
+          "a": "iniquity",
+          "d": [
+            "sin",
+            "wounds",
+            "transgressions",
+            "faults",
+            "idols"
+          ],
+          "prefix": "I will cleanse them from all their",
+          "r": "Jeremiah 33:8",
+          "suffix": "by which they have sinned against Me, and I will pardon all their iniquities by which they have sinned and by which they have transgressed against Me."
+        },
+        {
+          "a": "pardon",
+          "d": [
+            "heal",
+            "spare",
+            "cover",
+            "forget",
+            "blot"
+          ],
+          "prefix": "and I will",
+          "r": "Jeremiah 33:8",
+          "suffix": "all their iniquities by which they have sinned and by which they have transgressed against Me."
+        }
+      ],
+      "hall": true,
+      "id": "jeremiah33",
+      "name": "Jeremiah 33",
+      "pace": 3,
+      "r": "Jeremiah 33",
+      "subtitle": "Call unto me, and I will answer thee",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "belly",
+          "d": [
+            "depths",
+            "heart",
+            "shadow",
+            "darkness",
+            "side"
+          ],
+          "prefix": "Then Jonah prayed to the LORD his God from the fish's",
+          "r": "Jonah 2:1",
+          "suffix": "."
+        },
+        {
+          "a": "answered",
+          "d": [
+            "kept",
+            "spared",
+            "heard",
+            "marked",
+            "knew"
+          ],
+          "prefix": "\"I cried out to the LORD because of my affliction, And He",
+          "r": "Jonah 2:2",
+          "suffix": "me. \"Out of the belly of Sheol I cried, And You heard my voice."
+        },
+        {
+          "a": "heard",
+          "d": [
+            "answered",
+            "remembered",
+            "regarded",
+            "received",
+            "sent"
+          ],
+          "prefix": "\"Out of the belly of Sheol I cried, And You",
+          "r": "Jonah 2:2",
+          "suffix": "my voice."
+        },
+        {
+          "a": "surrounded",
+          "d": [
+            "covered",
+            "compassed",
+            "broken",
+            "washed",
+            "closed"
+          ],
+          "prefix": "For You cast me into the deep, Into the heart of the seas, And the floods",
+          "r": "Jonah 2:3",
+          "suffix": "me; All Your billows and Your waves passed over me."
+        },
+        {
+          "a": "remembered",
+          "d": [
+            "sought",
+            "called",
+            "trusted",
+            "blessed",
+            "praised"
+          ],
+          "prefix": "\"When my soul fainted within me, I",
+          "r": "Jonah 2:7",
+          "suffix": "the LORD; And my prayer went up to You, Into Your holy temple."
+        },
+        {
+          "a": "temple",
+          "d": [
+            "presence",
+            "house",
+            "heaven",
+            "rest",
+            "ark"
+          ],
+          "prefix": "And my prayer went up to You, Into Your holy",
+          "r": "Jonah 2:7",
+          "suffix": "."
+        },
+        {
+          "a": "thanksgiving",
+          "d": [
+            "praise",
+            "joy",
+            "mercy",
+            "mourning",
+            "fasting"
+          ],
+          "prefix": "But I will sacrifice to You With the voice of",
+          "r": "Jonah 2:9",
+          "suffix": "; I will pay what I have vowed. Salvation is of the LORD.\""
+        },
+        {
+          "a": "LORD",
+          "d": [
+            "deep",
+            "sea",
+            "prophet",
+            "temple",
+            "king"
+          ],
+          "prefix": "Salvation is of the",
+          "r": "Jonah 2:9",
+          "suffix": ".\""
+        }
+      ],
+      "hall": true,
+      "id": "jonah2",
+      "name": "Jonah 2",
+      "pace": 3,
+      "r": "Jonah 2",
+      "subtitle": "Salvation is of the LORD",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "return",
+          "d": [
+            "look",
+            "run",
+            "call",
+            "flee",
+            "turn"
+          ],
+          "prefix": "Come, and let us",
+          "r": "Hosea 6:1",
+          "suffix": "to the LORD; For He has torn, but He will heal us; He has stricken, but He will bind us up."
+        },
+        {
+          "a": "heal",
+          "d": [
+            "spare",
+            "cover",
+            "restore",
+            "keep",
+            "raise"
+          ],
+          "prefix": "For He has torn, but He will",
+          "r": "Hosea 6:1",
+          "suffix": "us; He has stricken, but He will bind us up."
+        },
+        {
+          "a": "up",
+          "d": [
+            "in",
+            "fast",
+            "together",
+            "close",
+            "again"
+          ],
+          "prefix": "He has stricken, but He will bind us",
+          "r": "Hosea 6:1",
+          "suffix": "."
+        },
+        {
+          "a": "revive",
+          "d": [
+            "raise",
+            "heal",
+            "keep",
+            "gather",
+            "renew"
+          ],
+          "prefix": "After two days He will",
+          "r": "Hosea 6:2",
+          "suffix": "us; On the third day He will raise us up, That we may live in His sight."
+        },
+        {
+          "a": "sight",
+          "d": [
+            "light",
+            "house",
+            "land",
+            "peace",
+            "way"
+          ],
+          "prefix": "That we may live in His",
+          "r": "Hosea 6:2",
+          "suffix": "."
+        },
+        {
+          "a": "morning",
+          "d": [
+            "dawn",
+            "sun",
+            "light",
+            "spring",
+            "harvest"
+          ],
+          "prefix": "His going forth is established as the",
+          "r": "Hosea 6:3",
+          "suffix": "; He will come to us like the rain, Like the latter and former rain to the earth."
+        },
+        {
+          "a": "earth",
+          "d": [
+            "fields",
+            "valley",
+            "land",
+            "ground",
+            "grain"
+          ],
+          "prefix": "He will come to us like the rain, Like the latter and former rain to the",
+          "r": "Hosea 6:3",
+          "suffix": "."
+        },
+        {
+          "a": "LORD",
+          "d": [
+            "way",
+            "prophet",
+            "law",
+            "father",
+            "word"
+          ],
+          "prefix": "Let us know, Let us pursue the knowledge of the",
+          "r": "Hosea 6:3",
+          "suffix": ". His going forth is established as the morning; He will come to us like the rain, Like the latter and former rain to the earth."
+        }
+      ],
+      "hall": true,
+      "id": "hosea6",
+      "name": "Hosea 6",
+      "pace": 3,
+      "r": "Hosea 6",
+      "subtitle": "He will heal us",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "heart",
+          "d": [
+            "soul",
+            "strength",
+            "voice",
+            "house",
+            "tears"
+          ],
+          "prefix": "\"Now, therefore,\" says the LORD, \"Turn to Me with all your",
+          "r": "Joel 2:12",
+          "suffix": ", With fasting, with weeping, and with mourning.\""
+        },
+        {
+          "a": "garments",
+          "d": [
+            "offering",
+            "silence",
+            "strength",
+            "house",
+            "joy"
+          ],
+          "prefix": "So rend your heart, and not your",
+          "r": "Joel 2:13",
+          "suffix": "; Return to the LORD your God, For He is gracious and merciful, Slow to anger, and of great kindness; And He relents from doing harm."
+        },
+        {
+          "a": "merciful",
+          "d": [
+            "patient",
+            "faithful",
+            "gentle",
+            "just",
+            "near"
+          ],
+          "prefix": "Return to the LORD your God, For He is gracious and",
+          "r": "Joel 2:13",
+          "suffix": ", Slow to anger, and of great kindness; And He relents from doing harm."
+        },
+        {
+          "a": "kindness",
+          "d": [
+            "mercy",
+            "goodness",
+            "glory",
+            "grace",
+            "power"
+          ],
+          "prefix": "Slow to anger, and of great",
+          "r": "Joel 2:13",
+          "suffix": "; And He relents from doing harm."
+        },
+        {
+          "a": "restore",
+          "d": [
+            "return",
+            "repay",
+            "raise",
+            "bless",
+            "spare"
+          ],
+          "prefix": "\"So I will",
+          "r": "Joel 2:25",
+          "suffix": "to you the years that the swarming locust has eaten, The crawling locust, The consuming locust, And the chewing locust, My great army which I sent among you."
+        },
+        {
+          "a": "years",
+          "d": [
+            "harvest",
+            "seasons",
+            "fields",
+            "flocks",
+            "fruit"
+          ],
+          "prefix": "\"So I will restore to you the",
+          "r": "Joel 2:25",
+          "suffix": "that the swarming locust has eaten, The crawling locust, The consuming locust, And the chewing locust, My great army which I sent among you."
+        },
+        {
+          "a": "army",
+          "d": [
+            "host",
+            "wind",
+            "fire",
+            "plague",
+            "voice"
+          ],
+          "prefix": "My great",
+          "r": "Joel 2:25",
+          "suffix": "which I sent among you."
+        },
+        {
+          "a": "saved",
+          "d": [
+            "spared",
+            "delivered",
+            "gathered",
+            "heard",
+            "kept"
+          ],
+          "prefix": "That whoever calls on the name of the LORD Shall be",
+          "r": "Joel 2:32",
+          "suffix": ". For in Mount Zion and in Jerusalem there shall be deliverance, As the LORD has said, Among the remnant whom the LORD calls."
+        }
+      ],
+      "hall": true,
+      "id": "joel2",
+      "name": "Joel 2",
+      "pace": 3,
+      "r": "Joel 2",
+      "subtitle": "I will restore to you the years",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "good",
+          "d": [
+            "peace",
+            "truth",
+            "mercy",
+            "plenty",
+            "praise"
+          ],
+          "prefix": "Seek",
+          "r": "Amos 5:14",
+          "suffix": "and not evil, That you may live; So the LORD God of hosts will be with you, As you have spoken."
+        },
+        {
+          "a": "live",
+          "d": [
+            "prosper",
+            "stand",
+            "rest",
+            "reign",
+            "return"
+          ],
+          "prefix": "Seek good and not evil, That you may",
+          "r": "Amos 5:14",
+          "suffix": "; So the LORD God of hosts will be with you, As you have spoken."
+        },
+        {
+          "a": "gate",
+          "d": [
+            "land",
+            "house",
+            "courts",
+            "morning",
+            "street"
+          ],
+          "prefix": "Hate evil, love good; Establish justice in the",
+          "r": "Amos 5:15",
+          "suffix": ". It may be that the LORD God of hosts Will be gracious to the remnant of Joseph."
+        },
+        {
+          "a": "gracious",
+          "d": [
+            "merciful",
+            "near",
+            "just",
+            "faithful",
+            "quiet"
+          ],
+          "prefix": "It may be that the LORD God of hosts Will be",
+          "r": "Amos 5:15",
+          "suffix": "to the remnant of Joseph."
+        },
+        {
+          "a": "water",
+          "d": [
+            "rain",
+            "milk",
+            "oil",
+            "wine",
+            "fire"
+          ],
+          "prefix": "But let justice run down like",
+          "r": "Amos 5:24",
+          "suffix": ", And righteousness like a mighty stream."
+        },
+        {
+          "a": "stream",
+          "d": [
+            "river",
+            "flood",
+            "wind",
+            "storm",
+            "current"
+          ],
+          "prefix": "And righteousness like a mighty",
+          "r": "Amos 5:24",
+          "suffix": "."
+        },
+        {
+          "a": "morning",
+          "d": [
+            "light",
+            "dawn",
+            "day",
+            "mercy",
+            "harvest"
+          ],
+          "prefix": "He made the Pleiades and Orion; He turns the shadow of death into",
+          "r": "Amos 5:8",
+          "suffix": "And makes the day dark as night; He calls for the waters of the sea And pours them out on the face of the earth; The LORD is His name."
+        },
+        {
+          "a": "earth",
+          "d": [
+            "land",
+            "deep",
+            "nations",
+            "ground",
+            "valley"
+          ],
+          "prefix": "He calls for the waters of the sea And pours them out on the face of the",
+          "r": "Amos 5:8",
+          "suffix": "; The LORD is His name."
+        }
+      ],
+      "hall": true,
+      "id": "amos5",
+      "name": "Amos 5",
+      "pace": 3,
+      "r": "Amos 5",
+      "subtitle": "Let judgment run down as waters",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "stronghold",
+          "d": [
+            "rock",
+            "tower",
+            "refuge",
+            "shield",
+            "city"
+          ],
+          "prefix": "The LORD is good, A",
+          "r": "Nahum 1:7",
+          "suffix": "in the day of trouble; And He knows those who trust in Him."
+        },
+        {
+          "a": "trouble",
+          "d": [
+            "storm",
+            "wrath",
+            "need",
+            "battle",
+            "darkness"
+          ],
+          "prefix": "The LORD is good, A stronghold in the day of",
+          "r": "Nahum 1:7",
+          "suffix": "; And He knows those who trust in Him."
+        },
+        {
+          "a": "trust",
+          "d": [
+            "fear",
+            "love",
+            "wait",
+            "call",
+            "seek"
+          ],
+          "prefix": "And He knows those who",
+          "r": "Nahum 1:7",
+          "suffix": "in Him."
+        },
+        {
+          "a": "enemies",
+          "d": [
+            "servants",
+            "people",
+            "prophets",
+            "city",
+            "pride"
+          ],
+          "prefix": "And darkness will pursue His",
+          "r": "Nahum 1:8",
+          "suffix": "."
+        },
+        {
+          "a": "anger",
+          "d": [
+            "wrath",
+            "judgment",
+            "speak",
+            "pass",
+            "strive"
+          ],
+          "prefix": "The LORD is slow to",
+          "r": "Nahum 1:3",
+          "suffix": "and great in power, And will not at all acquit the wicked. The LORD has His way In the whirlwind and in the storm, And the clouds are the dust of His feet."
+        },
+        {
+          "a": "acquit",
+          "d": [
+            "spare",
+            "pardon",
+            "keep",
+            "leave",
+            "bless"
+          ],
+          "prefix": "And will not at all",
+          "r": "Nahum 1:3",
+          "suffix": "the wicked. The LORD has His way In the whirlwind and in the storm, And the clouds are the dust of His feet."
+        },
+        {
+          "a": "storm",
+          "d": [
+            "flood",
+            "fire",
+            "sea",
+            "earthquake",
+            "tempest"
+          ],
+          "prefix": "The LORD has His way In the whirlwind and in the",
+          "r": "Nahum 1:3",
+          "suffix": ", And the clouds are the dust of His feet."
+        },
+        {
+          "a": "fire",
+          "d": [
+            "water",
+            "smoke",
+            "wind",
+            "lightning",
+            "ash"
+          ],
+          "prefix": "His fury is poured out like",
+          "r": "Nahum 1:6",
+          "suffix": ", And the rocks are thrown down by Him."
+        }
+      ],
+      "hall": true,
+      "id": "nahum1",
+      "name": "Nahum 1",
+      "pace": 3,
+      "r": "Nahum 1",
+      "subtitle": "The LORD is good, a strong hold",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "Mighty",
+          "d": [
+            "Holy",
+            "Near",
+            "Just",
+            "Gracious",
+            "King"
+          ],
+          "prefix": "The LORD your God in your midst, The",
+          "r": "Zephaniah 3:17",
+          "suffix": "One, will save; He will rejoice over you with gladness, He will quiet you with His love, He will rejoice over you with singing.\""
+        },
+        {
+          "a": "singing",
+          "d": [
+            "praise",
+            "gladness",
+            "mercy",
+            "peace",
+            "trumpets"
+          ],
+          "prefix": "He will quiet you with His love, He will rejoice over you with",
+          "r": "Zephaniah 3:17",
+          "suffix": ".\""
+        },
+        {
+          "a": "language",
+          "d": [
+            "tongue",
+            "voice",
+            "law",
+            "spirit",
+            "offering"
+          ],
+          "prefix": "\"For then I will restore to the peoples a pure",
+          "r": "Zephaniah 3:9",
+          "suffix": ", That they all may call on the name of the LORD, To serve Him with one accord."
+        },
+        {
+          "a": "accord",
+          "d": [
+            "heart",
+            "voice",
+            "consent",
+            "purpose",
+            "mind"
+          ],
+          "prefix": "To serve Him with one",
+          "r": "Zephaniah 3:9",
+          "suffix": "."
+        },
+        {
+          "a": "LORD",
+          "d": [
+            "king",
+            "prophet",
+            "land",
+            "temple",
+            "host"
+          ],
+          "prefix": "And they shall trust in the name of the",
+          "r": "Zephaniah 3:12",
+          "suffix": "."
+        },
+        {
+          "a": "disaster",
+          "d": [
+            "famine",
+            "war",
+            "sorrow",
+            "plagues",
+            "shame"
+          ],
+          "prefix": "You shall see",
+          "r": "Zephaniah 3:15",
+          "suffix": "no more."
+        },
+        {
+          "a": "afflict",
+          "d": [
+            "hurt",
+            "trouble",
+            "weaken",
+            "spoil",
+            "forsake"
+          ],
+          "prefix": "Behold, at that time I will deal with all who",
+          "r": "Zephaniah 3:19",
+          "suffix": "you; I will save the lame, And gather those who were driven out; I will appoint them for praise and fame In every land where they were put to shame."
+        },
+        {
+          "a": "land",
+          "d": [
+            "nation",
+            "city",
+            "coast",
+            "house",
+            "age"
+          ],
+          "prefix": "I will appoint them for praise and fame In every",
+          "r": "Zephaniah 3:19",
+          "suffix": "where they were put to shame."
+        }
+      ],
+      "hall": true,
+      "id": "zephaniah3",
+      "name": "Zephaniah 3",
+      "pace": 3,
+      "r": "Zephaniah 3",
+      "subtitle": "The LORD thy God in the midst of thee is mighty",
+      "testament": "ot"
+    },
+    {
+      "blanks": [
+        {
+          "a": "Consider",
+          "d": [
+            "Mark",
+            "Number",
+            "Remember",
+            "Behold",
+            "Weigh"
+          ],
+          "prefix": "Now therefore, thus says the LORD of hosts: \"",
+          "r": "Haggai 1:5",
+          "suffix": "your ways!"
+        },
+        {
+          "a": "ways",
+          "d": [
+            "hearts",
+            "house",
+            "fields",
+            "works",
+            "sin"
+          ],
+          "prefix": "Consider your",
+          "r": "Haggai 1:5",
+          "suffix": "!"
+        },
+        {
+          "a": "little",
+          "d": [
+            "less",
+            "nothing",
+            "straw",
+            "thorns",
+            "chaff"
+          ],
+          "prefix": "\"You have sown much, and bring in",
+          "r": "Haggai 1:6",
+          "suffix": "; You eat, but do not have enough; You drink, but you are not filled with drink; You clothe yourselves, but no one is warm; And he who earns wages, Earns wages to put into a bag with holes.\""
+        },
+        {
+          "a": "holes",
+          "d": [
+            "tears",
+            "stones",
+            "grain",
+            "ash",
+            "wine"
+          ],
+          "prefix": "And he who earns wages, Earns wages to put into a bag with",
+          "r": "Haggai 1:6",
+          "suffix": ".\""
+        },
+        {
+          "a": "mountains",
+          "d": [
+            "hill",
+            "field",
+            "land",
+            "city",
+            "forest"
+          ],
+          "prefix": "Go up to the",
+          "r": "Haggai 1:8",
+          "suffix": "and bring wood and build the temple, that I may take pleasure in it and be glorified,\" says the LORD."
+        },
+        {
+          "a": "temple",
+          "d": [
+            "altar",
+            "wall",
+            "city",
+            "gate",
+            "court"
+          ],
+          "prefix": "Go up to the mountains and bring wood and build the",
+          "r": "Haggai 1:8",
+          "suffix": ", that I may take pleasure in it and be glorified,\" says the LORD."
+        },
+        {
+          "a": "ruins",
+          "d": [
+            "ashes",
+            "shame",
+            "dust",
+            "pieces",
+            "darkness"
+          ],
+          "prefix": "Because of My house that is in",
+          "r": "Haggai 1:9",
+          "suffix": ", while every one of you runs to his own house."
+        },
+        {
+          "a": "blew",
+          "d": [
+            "turned",
+            "cast",
+            "drove",
+            "swept",
+            "sent"
+          ],
+          "prefix": "\"You looked for much, but indeed it came to little; and when you brought it home, I",
+          "r": "Haggai 1:9",
+          "suffix": "it away. Why?\" says the LORD of hosts. \"Because of My house that is in ruins, while every one of you runs to his own house."
+        }
+      ],
+      "hall": true,
+      "id": "haggai1",
+      "name": "Haggai 1",
+      "pace": 3,
+      "r": "Haggai 1",
+      "subtitle": "Consider your ways",
+      "testament": "ot"
     }
   ],
-  "hallIds": [],
-  "moreIds": []
+  "hallIds": [
+    "genesis3",
+    "exodus14",
+    "ruth1",
+    "job38",
+    "psalm1",
+    "psalm121",
+    "ecclesiastes3",
+    "isaiah40",
+    "jeremiah29",
+    "ezekiel37",
+    "matthew11",
+    "mark16",
+    "luke15",
+    "john11",
+    "acts9",
+    "romans12",
+    "philippians2",
+    "hebrews11",
+    "james1",
+    "firstjohn4"
+  ],
+  "holdsToOpen": 3,
+  "moreIds": [
+    "genesis2",
+    "genesis6",
+    "genesis7",
+    "genesis18",
+    "genesis28",
+    "exodus3",
+    "exodus15",
+    "numbers6",
+    "joshua6",
+    "judges16",
+    "1samuel17",
+    "2samuel22",
+    "1kings18",
+    "2kings2",
+    "psalm8",
+    "psalm19",
+    "psalm46",
+    "psalm100",
+    "psalm150",
+    "matthew6",
+    "matthew7",
+    "mark1",
+    "luke1",
+    "luke10",
+    "luke12",
+    "john2",
+    "john10",
+    "john20",
+    "acts16",
+    "philippians4",
+    "exodus12",
+    "exodus32",
+    "leviticus19",
+    "deuteronomy28",
+    "deuteronomy30",
+    "joshua24",
+    "judges5",
+    "1samuel2",
+    "1samuel16",
+    "2samuel7",
+    "1kings8",
+    "1kings19",
+    "2kings5",
+    "2chronicles7",
+    "nehemiah8",
+    "esther4",
+    "job19",
+    "psalm24",
+    "psalm27",
+    "psalm34",
+    "psalm103",
+    "psalm139",
+    "proverbs4",
+    "isaiah9",
+    "isaiah55",
+    "isaiah60",
+    "jeremiah31",
+    "lamentations3",
+    "ezekiel36",
+    "daniel3",
+    "daniel12",
+    "micah6",
+    "habakkuk3",
+    "zechariah9",
+    "malachi3",
+    "matthew13",
+    "matthew24",
+    "matthew25",
+    "mark4",
+    "mark13",
+    "luke4",
+    "luke18",
+    "john4",
+    "john6",
+    "john15",
+    "john17",
+    "acts1",
+    "acts7",
+    "acts26",
+    "romans5",
+    "romans6",
+    "1corinthians15",
+    "2corinthians5",
+    "galatians5",
+    "ephesians6",
+    "colossians1",
+    "colossians3",
+    "1thessalonians4",
+    "1timothy6",
+    "2timothy3",
+    "2timothy4",
+    "titus2",
+    "hebrews1",
+    "hebrews12",
+    "james3",
+    "1peter1",
+    "1peter2",
+    "2peter3",
+    "1john1",
+    "revelation22",
+    "genesis4",
+    "genesis9",
+    "genesis50",
+    "exodus16",
+    "exodus33",
+    "numbers23",
+    "deuteronomy31",
+    "judges6",
+    "1samuel3",
+    "1kings3",
+    "2chronicles16",
+    "ezra7",
+    "psalm63",
+    "psalm118",
+    "psalm119",
+    "psalm133",
+    "proverbs18",
+    "proverbs22",
+    "ecclesiastes12",
+    "isaiah6",
+    "isaiah26",
+    "isaiah41",
+    "jeremiah33",
+    "jonah2",
+    "hosea6",
+    "joel2",
+    "amos5",
+    "nahum1",
+    "zephaniah3",
+    "haggai1"
+  ]
 }

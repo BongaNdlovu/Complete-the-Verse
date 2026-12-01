@@ -292,7 +292,8 @@
     "startPassage": "readonly",
     "ensureLoop": "readonly",
     "startReconstruct": "readonly",
-    "mountPlayerReviews": "readonly"
+    "mountPlayerReviews": "readonly",
+    "cancelStudyListen": "readonly"
   },
   "ignorePatterns": [
     "vendor/**",

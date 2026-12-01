@@ -1039,49 +1039,41 @@ function tabletsMeasure(){
   const ladder = $("tablets-ladder");
   tabletsLadderH = (ladder && ladder.clientHeight) || 0;
 }
+function paintTabletsLamps(){
+  const lamps = $("tablets-lamps");
+  if(!lamps) return;
+  const left = Math.max(0, (R.tabletLives || 1) - (R.tabletMiss || 0));
+  lamps.dataset.lampsLeft = String(left);
+  const markup = tabletsSealsMarkup(left, R.tabletLives || 1);
+  if(R._lampsHtml !== markup){
+    R._lampsHtml = markup;
+    lamps.innerHTML = markup;
+  }
+  /* FX9: screen readers hear the lamp count, not the seal glyphs. */
+  lamps.setAttribute("aria-label", "Lamps: " + left + " lit");
+  lamps.classList.toggle("low", left <= 1);
+}
+function paintTabletsPowerBtn(id, labelId, fallbackPrefix, count, disabled, spent){
+  const el = $(id);
+  if(!el) return;
+  const lab = $(labelId);
+  if(lab) lab.textContent = String(count);
+  else if(fallbackPrefix) el.textContent = fallbackPrefix + count;
+  el.disabled = disabled;
+  el.classList.toggle("spent", spent);
+}
 function paintTabletsPowers(){
   const review = !!(R && R.tabletReviewing);
-  const illum = $("tablets-illum");
-  if(illum){
-    const n = (R.powers && R.powers.illum) || 0;
-    const lab = $("tablets-illum-n");
-    if(lab) lab.textContent = String(n);
-    else illum.textContent = "Illuminate ×" + n;
-    illum.disabled = review || n < 1;
-    illum.classList.toggle("spent", review || n < 1);
-  }
-  const winnow = $("tablets-winnow");
-  if(winnow){
-    const n = (R.powers && R.powers.winnow) || 0;
-    const lab = $("tablets-winnow-n");
-    if(lab) lab.textContent = String(n);
-    else winnow.textContent = "Winnow ×" + n;
-    winnow.disabled = review || n < 1;
-    winnow.classList.toggle("spent", review || n < 1);
-  }
-  const selah = $("tablets-selah");
-  if(selah){
-    const n = (R.powers && R.powers.selah) || 0;
-    const lab = $("tablets-selah-n");
-    if(lab) lab.textContent = String(n);
-    selah.disabled = review || n < 1 || (R.selahLeft || 0) > 0;
-    selah.classList.toggle("spent", review || n < 1);
-  }
+  const p = R.powers || {};
+  const nIllum = p.illum || 0;
+  paintTabletsPowerBtn("tablets-illum", "tablets-illum-n", "Illuminate ×", nIllum, review || nIllum < 1, review || nIllum < 1);
+  const nWinnow = p.winnow || 0;
+  paintTabletsPowerBtn("tablets-winnow", "tablets-winnow-n", "Winnow ×", nWinnow, review || nWinnow < 1, review || nWinnow < 1);
+  const nSelah = p.selah || 0;
+  paintTabletsPowerBtn("tablets-selah", "tablets-selah-n", "", nSelah, review || nSelah < 1 || (R.selahLeft || 0) > 0, review || nSelah < 1);
   paintTabletsHintBtn();
   paintTabletsWard();
-  const lamps = $("tablets-lamps");
-  if(lamps){
-    const left = Math.max(0, (R.tabletLives || 1) - (R.tabletMiss || 0));
-    lamps.dataset.lampsLeft = String(left);
-    const markup = tabletsSealsMarkup(left, R.tabletLives || 1);
-    if(R._lampsHtml !== markup){
-      R._lampsHtml = markup;
-      lamps.innerHTML = markup;
-    }
-    /* FX9: screen readers hear the lamp count, not the seal glyphs. */
-    lamps.setAttribute("aria-label", "Lamps: " + left + " lit");
-    lamps.classList.toggle("low", left <= 1);
-  }
+  paintTabletsLamps();
 }
 function paintTabletsIllumBtn(){
   paintTabletsPowers();
@@ -1821,14 +1813,16 @@ function tabletsChapterDone(){
   if(typeof endRun === "function") endRun("complete");
   return true;
 }
+function tabletsClearResolveTimer(){
+  if(R.tabletResolveTimer){ clearTimeout(R.tabletResolveTimer); R.tabletResolveTimer = 0; }
+}
 function tabletsFinishResolve(ok){
   if(!R || R.ended || R.mode !== "tablets" || !R.tabletResolving) return;
+  tabletsClearResolveTimer();
   if(R.paused){
-    if(R.tabletResolveTimer){ clearTimeout(R.tabletResolveTimer); R.tabletResolveTimer = 0; }
     R.tabletPendingResolve = { ok: ok, token: R.tabletRunToken, remain: 0 };
     return;
   }
-  if(R.tabletResolveTimer){ clearTimeout(R.tabletResolveTimer); R.tabletResolveTimer = 0; }
   R.tabletPendingResolve = null;
   R.tabletResolving = false;
   /* F4: in the review a missed line is shown, not retried: the review moves on either way. */
