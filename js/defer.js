@@ -52,8 +52,14 @@ var Defer = (function () {
       var el = document.createElement("link");
       el.rel = "stylesheet";
       el.href = href;
-      el.onload = function () { done[href] = true; resolve(); };
-      el.onerror = function () { done[href] = true; resolve(); };
+      el.onload = function () { done[href] = true; delete loading[href]; resolve(); };
+      el.onerror = function () {
+        delete loading[href];
+        if (el.parentNode) {
+          try { el.parentNode.removeChild(el); } catch (e) {}
+        }
+        resolve();
+      };
       document.head.appendChild(el);
     });
     return loading[href];
@@ -67,9 +73,17 @@ var Defer = (function () {
     if (loading[src]) return loading[src];
     loading[src] = new Promise(function (resolve) {
       var el = document.createElement("script");
+      /* Preserve deterministic execution order for deferred verse packs. */
+      el.async = false;
       el.src = src;
-      el.onload = function () { done[src] = true; afterScript(src); resolve(); };
-      el.onerror = function () { done[src] = true; resolve(); };
+      el.onload = function () { done[src] = true; delete loading[src]; afterScript(src); resolve(); };
+      el.onerror = function () {
+        delete loading[src];
+        if (el.parentNode) {
+          try { el.parentNode.removeChild(el); } catch (e) {}
+        }
+        resolve();
+      };
       (document.body || document.head).appendChild(el);
     });
     return loading[src];
