@@ -116,10 +116,12 @@ function fillRelicInspectFields(a){
   setElText("inspect-find", a.find || "—");
   setElText("inspect-scripture", a.scripture || "—");
 }
+let _relicInspectCloseTimer = 0;
 function openRelicInspect(a){
   if(!a) return;
   const modal = $("relic-inspect-modal");
   if(!modal) return;
+  if(_relicInspectCloseTimer){ clearTimeout(_relicInspectCloseTimer); _relicInspectCloseTimer = 0; }
   fillRelicInspectFields(a);
   modal.removeAttribute("hidden");
   modal.classList.remove("on");
@@ -127,8 +129,12 @@ function openRelicInspect(a){
   modal.classList.add("on");
   Snd.ui();
   const close = function(){
+    if(_relicInspectCloseTimer) clearTimeout(_relicInspectCloseTimer);
     modal.classList.remove("on");
-    setTimeout(()=>{ modal.setAttribute("hidden", ""); }, 400);
+    _relicInspectCloseTimer = setTimeout(()=>{
+      _relicInspectCloseTimer = 0;
+      if(!modal.classList.contains("on")) modal.setAttribute("hidden", "");
+    }, 400);
   };
   const closeBtn = $("inspect-close"); if(closeBtn) closeBtn.onclick = close;
   const doneBtn = $("inspect-done"); if(doneBtn) doneBtn.onclick = close;
@@ -155,6 +161,7 @@ function buildPlayerCard(){
   document.body.appendChild(d);
 }
 function updatePlayerCard(){
+  if(typeof currentView !== "undefined" && currentView !== "study") cancelStudyListen();
   const card = $("playercard"); if(!card) return;
   // Player card belongs on the Main Hall menu and stands down elsewhere to prevent chrome collision.
   card.style.display = (currentView === "menu") ? "flex" : "none";
@@ -276,6 +283,7 @@ function drawThinPlaces(){
       const bk = btn.dataset.practiceBook;
       const bVerses = VERSES.filter(v=>v.b===bk);
       if(bVerses.length){
+        cancelStudyListen();
         Snd.unlock();
         startRun("practice", SAVE.set.diff, { queue: bVerses, book: bk });
       }
@@ -296,6 +304,17 @@ function drawStudySoon(){
   if(el && el.dataset) el.dataset.cap = "";
   _studyTimer = setTimeout(drawStudy, 180);
 }
+let _studyUtter = null;
+function cancelStudyListen(skipSynthCancel){
+  const el = typeof $ === "function" ? $("study-list") : null;
+  const u = _studyUtter || (el && el._studyUtter) || null;
+  if(u) u._ctvCancelled = true;
+  _studyUtter = null;
+  if(el && el._studyUtter) el._studyUtter = null;
+  if(!skipSynthCancel && u && typeof window !== "undefined" && ("speechSynthesis" in window)){
+    try{ window.speechSynthesis.cancel(); }catch(e){}
+  }
+}
 function studyListen(id, el){
   const v = VERSES.find(x=>String(x.id)===id);
   if(!v) return;
@@ -303,14 +322,23 @@ function studyListen(id, el){
     /* cancel() can fire the previous utterance's onend in some
        engines — mark it so a second Listen tap cannot launch a run
        the player never asked for. */
-    if(el._studyUtter) el._studyUtter._ctvCancelled = true;
+    cancelStudyListen(true);
     window.speechSynthesis.cancel();
     const fullText = (v.p ? v.p + " " : "") + (v.a || "") + (v.s ? " " + v.s : "");
     const utter = new SpeechSynthesisUtterance(fullText);
     utter.rate = 0.9;
-    el._studyUtter = utter;
-    utter.onend = () => { if(utter._ctvCancelled) return; startRun("recall", SAVE.set.diff, { queue: [v], forcedVerse: v }); };
-    utter.onerror = () => { if(utter._ctvCancelled) return; startRun("recall", SAVE.set.diff, { queue: [v], forcedVerse: v }); };
+    _studyUtter = utter;
+    if(el) el._studyUtter = utter;
+    const launch = () => {
+      if(utter._ctvCancelled) return;
+      if(_studyUtter === utter) _studyUtter = null;
+      if(el && el._studyUtter === utter) el._studyUtter = null;
+      if(typeof currentView !== "undefined" && currentView !== "study") return;
+      if(typeof R !== "undefined" && R && R.running && !R.ended) return;
+      startRun("recall", SAVE.set.diff, { queue: [v], forcedVerse: v });
+    };
+    utter.onend = launch;
+    utter.onerror = launch;
     window.speechSynthesis.speak(utter);
     if(typeof toast === "function") toast("Listening to " + v.r + "…");
   }
@@ -1097,6 +1125,7 @@ function bindSettingsHandlers(){
     if(!armableConfirm(e.currentTarget, "Erase every seal, record and statistic? This cannot be undone.")) return;
     SAVE = JSON.parse(JSON.stringify(DEFAULT_SAVE));
     if(typeof window !== "undefined") window.SAVE = SAVE;
+    if(typeof Edition !== "undefined" && Edition.activateEdition) Edition.activateEdition(SAVE.set.translation || "kjv");
     persist();
     Atlas.setProgress(SAVE.pilgrim);
     applySettings(); updatePlayerCard(); renderSettings(); toast("All progress erased");
@@ -1121,7 +1150,7 @@ function syncHallVideo(quality){
     v._hallBound=true;
     v.preload="auto";
     v.addEventListener("playing", ()=>document.body.classList.add("hall-ready"));
-    v.addEventListener("stalled", ()=>{ try{ v.play(); }catch(e){} });
+    v.addEventListener("stalled", ()=>{ try{ const p = v.play(); if(p && p.catch) p.catch(()=>{}); }catch(e){} });
   }
   if(!v.paused) return;
   /* Start a beat late: the backdrop's first stream otherwise competes
@@ -1181,6 +1210,7 @@ if (typeof window !== "undefined") {
   window.renderRelics = renderRelics;
   window.buildPlayerCard = buildPlayerCard;
   window.renderStudy = renderStudy;
+  window.cancelStudyListen = cancelStudyListen;
   window.renderSeals = renderSeals;
   window.renderMessages = renderMessages;
 }

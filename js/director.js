@@ -163,6 +163,7 @@ const Director = (function(){
     if(!("speechSynthesis" in window)) return;
     if(Snd.sfxLevel()<=0) return;
     try{
+      if(typeof cancelStudyListen === "function") cancelStudyListen(true);
       speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(text);
       u.voice=bestVoice();
@@ -179,7 +180,10 @@ const Director = (function(){
       lastVoice=Date.now();
       const played=Snd.playVoice(src, 2400, function(){ speakFallback(text); });
       if(played){
-        try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
+        try{
+          if(typeof cancelStudyListen === "function") cancelStudyListen(true);
+          if("speechSynthesis" in window) speechSynthesis.cancel();
+        }catch(e){}
         return;
       }
     }
@@ -225,7 +229,7 @@ const Director = (function(){
     MOMENTUM_STEPS.forEach((n,i)=>{ if(s>=n) level=i+1; });
     const names=["Cold Start","Building","Unbroken","Scripture Locked","Overdrive"];
     $("momentum-fill").style.width=pct+"%";
-    $("momentum-pct").textContent=pct+"%";
+    $("momentum-pct").textContent=Math.round(pct)+"%";
     $("momentum-name").textContent=names[level];
     clearBody(["momentum-"]);
     if(level)document.body.classList.add("momentum-"+level);
@@ -290,6 +294,9 @@ const Director = (function(){
     if(kind==="correct"||kind==="wrong") showJudgeBurst(kind==="correct"?"up":"down");
   }
   function syncFx(){
+    if(typeof currentView !== "undefined" && currentView !== "study" && typeof cancelStudyListen === "function"){
+      cancelStudyListen();
+    }
     const fx=$("cinematic-fx");if(!fx)return;
     fx.querySelectorAll(".ember").forEach(e=>e.remove());
     delete fx.dataset.emberMark;
